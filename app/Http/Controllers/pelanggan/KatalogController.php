@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 class KatalogController extends Controller
 {
     private const CATEGORY_NAME = 'category_name';
-    private const PER_PAGE = 9;
+    private const PER_PAGE = 20;
+    private const PER_PAGE_SEMUA = 52;
 
     public function index()
     {
@@ -47,7 +48,7 @@ class KatalogController extends Controller
             default    => $query->orderByDesc('id_product'),
         };
 
-        $page = $query->paginate(self::PER_PAGE);
+        $page = $query->paginate($request->filled('category') ? self::PER_PAGE : self::PER_PAGE_SEMUA);
 
         return response()->json([
             'items' => $page->getCollection()->map(fn ($p) => [
