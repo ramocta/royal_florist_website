@@ -226,7 +226,7 @@
         <p class="hero-badge">Fitur Spesial</p>
         <h2>Buat Buket Bunga Sesuai Keinginan Anda!</h2>
         <p class="desc">Pilih sendiri jenis bunga, warna, pembungkus (wrapping), aksesoris plus, hingga isi kartu ucapan.</p>
-        <a class="btn white" href="{{ route('custom-buket.index') }}">Mulai Custom Buket {!! $svg('pensil', 16) !!}</a>
+        <a class="btn white" href="{{ route('custom-buket') }}">Mulai Custom Buket {!! $svg('pensil', 16) !!}</a>
     </section>
 
     {{-- Bagian testimoni ("Apa Kata Pelanggan Kami") sengaja tidak ada: dihapus dari landing page --}}
@@ -253,7 +253,7 @@
                 <ul>
                     <li><a href="{{ url('/') }}">Beranda</a></li>
                     <li><a href="{{ route('pelanggan.katalog') }}">Katalog Produk</a></li>
-                    <li><a href="{{ route('custom-buket.index') }}">Custom Buket</a></li>
+                    <li><a href="{{ route('custom-buket') }}">Custom Buket</a></li>
                     <li><a href="{{ route('pelanggan.riwayat') }}">Riwayat Pesanan</a></li>
                 </ul>
             </div>

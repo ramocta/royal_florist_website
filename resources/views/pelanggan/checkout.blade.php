@@ -207,6 +207,18 @@
   border:1px dashed var(--line);border-radius:9px;
   margin-bottom:15px;
 }
+/* Custom buket */
+.checkout-content .custom-item { align-items:flex-start; }
+.checkout-content .custom-item img {
+  width:64px;height:64px;border-radius:10px;object-fit:cover;flex-shrink:0;
+}
+.checkout-content .custom-item .product-info { flex:1; }
+.checkout-content .custom-item .product-info small { display:block;line-height:1.55; }
+.checkout-content .custom-warn {
+  background:#fdecea;border:1px solid #f3b8b2;color:#8a1c14;
+  border-radius:9px;padding:13px 16px;margin-bottom:15px;line-height:1.6;
+}
+.checkout-content .custom-warn a { color:var(--maroon);font-weight:600; }
 .checkout-content button:focus-visible {
   outline:2px solid var(--maroon);outline-offset:2px;
 }
@@ -229,6 +241,8 @@
 @php
   // Transfer Bank hanya bisa dipilih kalau admin sudah mengisi rekening toko; selain itu bawaannya QRIS
   $pilihBayar = (old('metode_pembayaran') === 'transfer_bank' && $transferTersedia) ? 'transfer_bank' : 'QRIS';
+  // Diisi controller kalau datang dari halaman Custom Buket; null kalau bukan
+  $customCheckout = $customCheckout ?? null;
 @endphp
 <div class="checkout-content">
 
@@ -254,7 +268,7 @@
     <input type="hidden" name="jenis_pengambilan" id="metodePesanan" value="dikirim">
     <input type="hidden" name="metode_pembayaran" id="metodePembayaran" value="{{ $pilihBayar }}">
     <input type="hidden" name="cart_items" id="cartItemsInput">
-    <input type="hidden" name="sumber" value="{{ $beliLangsung ? 'langsung' : 'keranjang' }}">
+    <input type="hidden" name="sumber" value="{{ $customCheckout ? 'custom' : ($beliLangsung ? 'langsung' : 'keranjang') }}">
   </form>
 
   <div class="cols">
@@ -474,6 +488,9 @@ document.addEventListener('DOMContentLoaded', async function () {
   const CART_KEY = 'rf_cart';
   // Terisi kalau datang dari tombol "Beli Sekarang" (id_product, jumlah, wrapping). null = checkout dari keranjang.
   const BELI_LANGSUNG = @json($beliLangsung);
+  // Terisi kalau datang dari halaman Custom Buket (ringkasan buket dari server). null = bukan custom.
+  const CUSTOM = @json($customCheckout);
+  const URL_CUSTOM = @json(route('custom-buket'));
   const COURIER = 20000;
 
   let subtotalProduk = 0;
@@ -537,7 +554,77 @@ document.addEventListener('DOMContentLoaded', async function () {
     cta.textContent = 'Keranjang Kosong';
   }
 
+  // Custom buket: ringkasan sudah dihitung server, jadi tidak membaca rf_cart dan tidak memanggil fetch
+  function renderCustom() {
+    productsContainer.innerHTML = '';
+
+    if (!CUSTOM.tersedia) {
+      const warn = document.createElement('div');
+      warn.className = 'custom-warn';
+      warn.append((CUSTOM.pesan || 'Buket custom tidak dapat dipesan.') + ' ');
+      const link = document.createElement('a');
+      link.href = URL_CUSTOM;
+      link.textContent = 'Rancang ulang buket';
+      warn.appendChild(link);
+      productsContainer.appendChild(warn);
+    }
+
+    const item = document.createElement('div');
+    item.className = 'checkout-product custom-item';
+
+    if (CUSTOM.foto_url) {
+      const img = document.createElement('img');
+      img.src = CUSTOM.foto_url;
+      img.alt = CUSTOM.nama;
+      item.appendChild(img);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'product-info';
+
+    const name = document.createElement('b');
+    name.textContent = CUSTOM.nama;
+    info.appendChild(name);
+
+    const baris = (label, teks) => {
+      if (!teks) return;
+      const s = document.createElement('small');
+      s.textContent = label + ': ' + teks;
+      info.appendChild(s);
+    };
+    baris('Bunga', (CUSTOM.bunga || []).join(', '));
+    baris('Wrapping', CUSTOM.wrapping);
+    baris('Pita', CUSTOM.pita);
+    baris('Kartu', CUSTOM.kartu);
+    baris('Catatan', CUSTOM.catatan);
+
+    const price = document.createElement('span');
+    price.className = 'product-price';
+    price.textContent = rp(CUSTOM.harga);
+
+    item.appendChild(info);
+    item.appendChild(price);
+    productsContainer.appendChild(item);
+
+    subtotalProduk = Number(CUSTOM.harga);
+    updateTotal();
+
+    if (CUSTOM.tersedia) {
+      cta.disabled = false;
+      refreshBayar();
+    } else {
+      cta.disabled = true;
+      cta.textContent = 'Buket Tidak Tersedia';
+    }
+  }
+
   async function loadCart() {
+    // Custom buket: tampilkan ringkasan dari server, lewati alur keranjang
+    if (CUSTOM) {
+      renderCustom();
+      return;
+    }
+
     try {
       if (BELI_LANGSUNG) {
         // Beli Sekarang: hanya satu produk dari server. Isi keranjang di browser tidak disentuh.
@@ -689,7 +776,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // Validasi sebelum checkout dikirim
   document.getElementById('checkoutForm').addEventListener('submit', function (event) {
-    if (Object.keys(cartItems).length === 0 || subtotalProduk <= 0) {
+    if (CUSTOM) {
+      if (!CUSTOM.tersedia) {
+        event.preventDefault();
+        alert(CUSTOM.pesan || 'Buket custom tidak dapat dipesan.');
+        return;
+      }
+    } else if (Object.keys(cartItems).length === 0 || subtotalProduk <= 0) {
       event.preventDefault();
       alert('Keranjang masih kosong. Silakan pilih produk terlebih dahulu.');
       return;
