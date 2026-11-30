@@ -12,7 +12,11 @@ use App\Http\Controllers\admin\StockController;
 use App\Http\Controllers\admin\OrderProgressController;
 use App\Http\Controllers\admin\ProfilController;
 use App\Http\Controllers\Admin\PengaturanController;
+
+//for auth
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\ResetPasswordController;
 
 // Use For Pelanggan
 use App\Http\Controllers\pelanggan\BerandaController;
@@ -50,6 +54,19 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 Route::post('/register', [AuthController::class, 'register'])->name('register.proses');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showForm'])
+        ->name('password.request');
+
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
+        ->name('password.update');
 /*
 |--------------------------------------------------------------------------
 | Area Admin & Karyawan -> /admin/*

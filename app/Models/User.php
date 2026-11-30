@@ -29,17 +29,16 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
+    protected $table = 'users';
     protected $primaryKey = 'id_user';
-
     public $timestamps = false;
 
-    protected function casts(): array
-    {
-        return [
-            'password' => 'hashed',
-            'umur'     => 'integer',
-        ];
-    }
+    protected $fillable = [
+        'nama', 'email', 'password', 'nmr_telepon',
+        'alamat', 'foto_profil', 'role',
+    ];
+
+    protected $hidden = ['password'];
 
     public function orders(): HasMany
     {
