@@ -108,7 +108,7 @@ Route::middleware(['auth', RoleMiddleware::class . ':admin,karyawan'])
         Route::delete('pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
 
         // Pesanan
-                // Pesanan
+        // Pesanan
         Route::get('pesanan', [PesananController::class, 'index'])->name('pesanan.index');
         Route::get('pesanan/export', [PesananController::class, 'export'])->name('pesanan.export');
         Route::get('pesanan/create', [PesananController::class, 'create'])->name('pesanan.create');
@@ -193,13 +193,13 @@ Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])
         Route::delete('/profile/photo', [ProfileController::class, 'deleteProfile'])->name('profile.deletePhoto');
     });
 
+    // routes/web.php (di dalam group middleware auth + role pelanggan yang sudah ada)
+    Route::get('/custom-buket',         [CustomBuketController::class, 'index'])->name('custom-buket');
+    Route::post('/custom-buket/hitung', [CustomBuketController::class, 'hitung'])->name('custom-buket.hitung');
+    Route::post('/custom-buket',        [CustomBuketController::class, 'store'])->name('custom-buket.store');
+
 /*
 |--------------------------------------------------------------------------
 | Custom Buket (khusus pelanggan)
 |--------------------------------------------------------------------------
 */
-
-Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])->group(function () {
-    Route::get('/custom-buket', [CustomBuketController::class, 'index'])->name('custom-buket.index');
-    Route::post('/custom-buket', [CustomBuketController::class, 'store'])->name('custom-buket.store');
-});

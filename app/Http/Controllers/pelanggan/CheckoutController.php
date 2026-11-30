@@ -4,11 +4,13 @@ namespace App\Http\Controllers\pelanggan;
 
 use App\Http\Controllers\Controller;
 use App\Models\AlamatPengiriman;
+use App\Models\CustomBouquet;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Services\CustomBouquetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,6 +18,8 @@ use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
 {
+    public function __construct(private CustomBouquetService $custom) {}
+
     // Ongkir tetap. Samakan dengan KeranjangController::ONGKIR dan konstanta COURIER di checkout.blade.php.
     private const ONGKIR = 20000;
 
@@ -31,10 +35,7 @@ class CheckoutController extends Controller
 
         // Mengambil semua alamat milik pelanggan yang sedang login.
         // Alamat utama ditampilkan paling atas.
-        $daftarAlamat = AlamatPengiriman::where(
-            'id_user',
-            $pelanggan->id_user
-        )
+        $daftarAlamat = AlamatPengiriman::where('id_user', $pelanggan->id_user)
             ->orderByDesc('is_utama')
             ->orderByDesc('created_at')
             ->get();
@@ -48,15 +49,27 @@ class CheckoutController extends Controller
             session()->forget('beli_langsung');
         }
 
+        // Custom buket: sama seperti "Beli Sekarang", hanya dipakai kalau URL membawa ?langsung=1
+        $customCheckout = null;
+        if ($request->boolean('langsung') && session('custom_checkout.id_cb')) {
+            $customCheckout = $this->ambilCustom($request);
+        }
+        if ($customCheckout) {
+            $beliLangsung = null;   // custom yang dipakai
+        } else {
+            session()->forget('custom_checkout');
+        }
+
         // Transfer Bank baru ditawarkan kalau admin sudah mengisi rekening toko
         $transferTersedia = Setting::rekeningBank() !== null;
 
-        return view('pelanggan.checkout', compact(
-            'pelanggan',
-            'daftarAlamat',
-            'beliLangsung',
-            'transferTersedia'
-        ));
+        return view('pelanggan.checkout', [
+            'pelanggan'        => $pelanggan,
+            'daftarAlamat'     => $daftarAlamat,
+            'beliLangsung'     => $beliLangsung,
+            'transferTersedia' => $transferTersedia,
+            'customCheckout'   => $customCheckout ? $this->ringkasCustom($customCheckout) : null,
+        ]);
     }
 
     /*
@@ -67,6 +80,8 @@ class CheckoutController extends Controller
      * Harga, ongkir, dan total SELALU dihitung ulang di sini dari database.
      * Dari browser hanya dipakai id produk, jumlahnya, jenis pengambilan, dan pilihan metode bayar
      * (pilihan metode bayar tetap divalidasi: harus salah satu dari METODE_ONLINE, dan hanya berlaku untuk pesanan dikirim).
+     *
+     * sumber = custom: satu buket rancangan pelanggan (id-nya dari session, bukan dari browser).
      */
     public function store(Request $request)
     {
@@ -76,7 +91,7 @@ class CheckoutController extends Controller
             'jenis_pengambilan' => ['required', Rule::in(['dikirim', 'ambil_di_toko'])],
             // Wajib dipilih kalau pesanan dikirim. Kalau ambil di toko, nilainya diabaikan (selalu bayar di kasir).
             'metode_pembayaran' => ['nullable', 'required_if:jenis_pengambilan,dikirim', Rule::in([...self::METODE_ONLINE, 'bayar_di_toko'])],
-            'sumber'            => ['nullable', Rule::in(['keranjang', 'langsung'])],
+            'sumber'            => ['nullable', Rule::in(['keranjang', 'langsung', 'custom'])],
             'id_alamat'         => ['nullable', 'integer'],
         ], [
             'metode_pembayaran.required_if' => 'Silakan pilih metode pembayaran terlebih dahulu.',
@@ -86,10 +101,21 @@ class CheckoutController extends Controller
         $dikirim = $data['jenis_pengambilan'] === 'dikirim';
         $sumber  = $data['sumber'] ?? 'keranjang';
 
-        $items = $this->ambilItem($request, $sumber);
-        if (! $items) {
-            return back()->withInput()
-                ->withErrors(['keranjang' => 'Keranjang masih kosong. Silakan pilih produk terlebih dahulu.']);
+        $cbDraft = null;
+        $items   = [];
+
+        if ($sumber === 'custom') {
+            $cbDraft = $this->ambilCustom($request);
+            if (! $cbDraft) {
+                return back()->withInput()
+                    ->withErrors(['keranjang' => 'Rancangan custom buket tidak ditemukan. Silakan rancang ulang.']);
+            }
+        } else {
+            $items = $this->ambilItem($request, $sumber);
+            if (! $items) {
+                return back()->withInput()
+                    ->withErrors(['keranjang' => 'Keranjang masih kosong. Silakan pilih produk terlebih dahulu.']);
+            }
         }
 
         // Alamat harus milik pelanggan ini (id_alamat dari browser tidak langsung dipercaya)
@@ -120,26 +146,50 @@ class CheckoutController extends Controller
         }
 
         try {
-            $order = DB::transaction(function () use ($user, $items, $dikirim, $metode, $alamat, $sumber) {
+            $order = DB::transaction(function () use ($user, $items, $dikirim, $metode, $alamat, $sumber, $cbDraft) {
                 // Kunci baris produk selama transaksi, supaya dua pembeli tidak bisa merebut stok yang sama
-                $produk = Product::whereIn('id_product', array_keys($items))->lockForUpdate()->get()->keyBy('id_product');
+                $idLock = $cbDraft ? $cbDraft->items->pluck('id_product')->all() : array_keys($items);
+                $produk = Product::whereIn('id_product', $idLock)->lockForUpdate()->get()->keyBy('id_product');
 
                 $subtotal = 0;
                 $baris    = [];
+                $cb       = null;
+                $hCustom  = null;
 
-                foreach ($items as $idProduk => $jumlah) {
-                    $p = $produk[$idProduk] ?? null;
+                if ($cbDraft) {
+                    // Kunci draft: klik ganda "Lanjut Bayar" tidak akan membuat dua pesanan
+                    $cb = CustomBouquet::where('id_custom_bouquet', $cbDraft->id_custom_bouquet)
+                        ->where('id_user', $user->id_user)
+                        ->where('status', 'draft')
+                        ->lockForUpdate()
+                        ->first();
 
-                    if (! $p || $p->status !== 'Tersedia') {
-                        throw new \DomainException('Ada produk di pesanan yang sudah tidak tersedia. Silakan periksa keranjang Anda.');
+                    if (! $cb) {
+                        throw new \DomainException('Rancangan custom buket ini sudah diproses.');
                     }
-                    if ($p->pakai_stok && $jumlah > $p->stok) {
-                        throw new \DomainException("Stok {$p->nama_produk} tinggal {$p->stok}. Kurangi jumlah pesanan.");
+
+                    // Harga & stok dihitung dari produk yang sudah dikunci di atas
+                    $hCustom = $this->custom->hitungDariProduk($cb, $produk);
+                    if (! $hCustom['tersedia']) {
+                        throw new \DomainException($hCustom['pesan']);
                     }
 
-                    $harga     = (float) $p->harga;
-                    $subtotal += $harga * $jumlah;
-                    $baris[]   = ['produk' => $p, 'jumlah' => $jumlah, 'harga' => $harga];
+                    $subtotal = $hCustom['harga'];
+                } else {
+                    foreach ($items as $idProduk => $jumlah) {
+                        $p = $produk[$idProduk] ?? null;
+
+                        if (! $p || $p->status !== 'Tersedia') {
+                            throw new \DomainException('Ada produk di pesanan yang sudah tidak tersedia. Silakan periksa keranjang Anda.');
+                        }
+                        if ($p->pakai_stok && $jumlah > $p->stok) {
+                            throw new \DomainException("Stok {$p->nama_produk} tinggal {$p->stok}. Kurangi jumlah pesanan.");
+                        }
+
+                        $harga     = (float) $p->harga;
+                        $subtotal += $harga * $jumlah;
+                        $baris[]   = ['produk' => $p, 'jumlah' => $jumlah, 'harga' => $harga];
+                    }
                 }
 
                 $order = new Order();
@@ -155,6 +205,26 @@ class CheckoutController extends Controller
                     'status_pesanan'    => $dikirim ? 'menunggu_pembayaran' : 'menunggu_dikonfirmasi',
                     'total_harga'       => $subtotal + ($dikirim ? self::ONGKIR : 0),
                 ])->save();
+
+                // Item custom buket: satu baris order, jumlah 1, harga = total buket
+                if ($cb) {
+                    OrderItem::create([
+                        'id_order'          => $order->id_order,
+                        'id_product'        => null,
+                        'id_custom_bouquet' => $cb->id_custom_bouquet,
+                        'jumlah'            => 1,
+                        'harga_satuan'      => $hCustom['harga'],
+                    ]);
+
+                    // Stok bunga yang dihitung per stok langsung dikurangi (ditahan untuk pesanan ini)
+                    foreach ($cb->items as $it) {
+                        if ($produk[$it->id_product]->pakai_stok) {
+                            Product::where('id_product', $it->id_product)->decrement('stok', $it->jumlah);
+                        }
+                    }
+
+                    $cb->update(['status' => 'dipesan', 'total_harga' => $hCustom['harga']]);
+                }
 
                 foreach ($baris as $b) {
                     OrderItem::create([
@@ -177,6 +247,16 @@ class CheckoutController extends Controller
                     $catatan .= " Warna wrapping: {$wrapping}.";   // belum ada kolom khusus wrapping di order_items
                 }
 
+                // Detail rakitan untuk admin/florist
+                if ($cbDraft) {
+                    $isi = $cbDraft->items->map(fn ($i) => "{$i->jumlah} {$i->product->nama_produk}")->join(', ');
+                    $catatan .= " Custom buket {$cbDraft->size->nama}: {$isi}."
+                        . " Wrapping: {$cbDraft->wrapping->nama}."
+                        . " Pita: {$cbDraft->ribbon->nama}."
+                        . ($cbDraft->pakai_kartu ? " Kartu: \"{$cbDraft->isi_kartu}\"" . ($cbDraft->pengirim_kartu ? " (dari {$cbDraft->pengirim_kartu})" : '') . '.' : '')
+                        . ($cbDraft->catatan ? " Catatan: {$cbDraft->catatan}." : '');
+                }
+
                 OrderStatusHistory::create([
                     'id_order'       => $order->id_order,
                     'status_pesanan' => $order->status_pesanan,
@@ -192,6 +272,9 @@ class CheckoutController extends Controller
 
         if ($sumber === 'langsung') {
             session()->forget('beli_langsung');
+        }
+        if ($sumber === 'custom') {
+            session()->forget('custom_checkout');
         }
 
         if ($dikirim) {
@@ -230,6 +313,40 @@ class CheckoutController extends Controller
         }
 
         return array_slice($items, 0, self::MAKS_JENIS_PRODUK, true);
+    }
+
+    // Draft custom buket milik user yang login, id-nya dari session (bukan dari browser)
+    private function ambilCustom(Request $request): ?CustomBouquet
+    {
+        $id = (int) session('custom_checkout.id_cb');
+        if (! $id) {
+            return null;
+        }
+
+        return CustomBouquet::with('size', 'wrapping', 'ribbon', 'items.product.category', 'items.product.subcategory')
+            ->where('id_custom_bouquet', $id)
+            ->where('id_user', $request->user()->id_user)   // harus milik user ini
+            ->where('status', 'draft')
+            ->first();
+    }
+
+    // Data ringkas untuk ditampilkan di halaman checkout
+    private function ringkasCustom(CustomBouquet $cb): array
+    {
+        $h = $this->custom->hitungUlang($cb);
+
+        return [
+            'nama'     => 'Custom Buket ' . $cb->size->nama,
+            'bunga'    => $cb->items->map(fn ($i) => $i->jumlah . ' ' . $i->product->nama_produk)->all(),
+            'wrapping' => $cb->wrapping->nama,
+            'pita'     => $cb->ribbon->nama,
+            'kartu'    => $cb->pakai_kartu ? $cb->isi_kartu : null,
+            'catatan'  => $cb->catatan,
+            'foto_url' => $cb->items->first()?->product?->foto_url,
+            'harga'    => $h['harga'],
+            'tersedia' => $h['tersedia'],
+            'pesan'    => $h['pesan'],
+        ];
     }
 
     // Format: RF-20261112-0001 (16 karakter, kolom no_invoice muat 20). Urutan naik per hari.
