@@ -9,7 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
-use App\Models\Setting;
+use App\Models\RekeningBank;
 use App\Services\CustomBouquetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,8 +60,8 @@ class CheckoutController extends Controller
             session()->forget('custom_checkout');
         }
 
-        // Transfer Bank baru ditawarkan kalau admin sudah mengisi rekening toko
-        $transferTersedia = Setting::rekeningBank() !== null;
+        // Transfer Bank baru ditawarkan kalau admin sudah punya minimal satu rekening aktif
+        $transferTersedia = RekeningBank::tampil()->exists();
 
         return view('pelanggan.checkout', [
             'pelanggan'        => $pelanggan,
@@ -139,8 +139,8 @@ class CheckoutController extends Controller
                 ->withErrors(['metode_pembayaran' => 'Pesanan yang dikirim harus dibayar lewat QRIS atau transfer bank.']);
         }
 
-        // Jangan buat pesanan transfer kalau rekening toko belum diisi: pelanggan tidak akan tahu harus transfer ke mana
-        if ($metode === 'transfer_bank' && Setting::rekeningBank() === null) {
+        // Jangan buat pesanan transfer kalau tidak ada rekening aktif: pelanggan tidak akan tahu harus transfer ke mana
+        if ($metode === 'transfer_bank' && ! RekeningBank::tampil()->exists()) {
             return back()->withInput()
                 ->withErrors(['metode_pembayaran' => 'Transfer bank belum tersedia saat ini. Silakan pilih QRIS.']);
         }

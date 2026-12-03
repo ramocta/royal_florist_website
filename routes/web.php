@@ -152,6 +152,12 @@ Route::middleware(['auth', RoleMiddleware::class . ':admin,karyawan'])
         Route::delete('pengaturan/banner/{banner}', [PengaturanController::class, 'hapusBanner'])->name('pengaturan.banner.hapus');
         Route::get('pengaturan/qris', [PengaturanController::class, 'qris'])->name('pengaturan.qris');
         Route::put('pengaturan/qris', [PengaturanController::class, 'updateQris'])->name('pengaturan.qris.update');
+
+        // Rekening transfer bank (tampil di tab Profil Toko)
+        Route::post('pengaturan/rekening', [PengaturanController::class, 'tambahRekening'])->name('pengaturan.rekening.tambah');
+        Route::put('pengaturan/rekening/{rekening}', [PengaturanController::class, 'ubahRekening'])->name('pengaturan.rekening.ubah');
+        Route::patch('pengaturan/rekening/{rekening}/toggle', [PengaturanController::class, 'toggleRekening'])->name('pengaturan.rekening.toggle');
+        Route::delete('pengaturan/rekening/{rekening}', [PengaturanController::class, 'hapusRekening'])->name('pengaturan.rekening.hapus');
     });
 
 /*

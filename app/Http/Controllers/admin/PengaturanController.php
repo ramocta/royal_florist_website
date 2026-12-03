@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
+use App\Models\RekeningBank;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +15,10 @@ class PengaturanController extends Controller
 
     public function index()
     {
-        return view('admin.pengaturan-profil');
+        return view('admin.pengaturan-profil', [
+            // Daftar rekening transfer bank ikut ditampilkan di halaman ini (kartu terpisah di bawah form profil)
+            'daftarRekening' => RekeningBank::orderBy('id_rekening')->get(),
+        ]);
     }
 
     public function update(Request $request)
@@ -28,6 +32,50 @@ class PengaturanController extends Controller
         Setting::simpan($data, $request->user()->id_user);
 
         return redirect()->route('admin.pengaturan.index')->with('success', 'Pengaturan toko disimpan.');
+    }
+
+    /* ---------- Rekening transfer bank (boleh lebih dari satu) ---------- */
+
+    public function tambahRekening(Request $request)
+    {
+        // validateWithBag: error disimpan di "kantong" bernama sendiri, supaya pesan error form tambah
+        // tidak ikut muncul di form edit tiap rekening (nama field-nya sama: nama_bank, dst.)
+        $data = $request->validateWithBag('tambahRekening', $this->aturanRekening(), $this->pesan(), $this->label());
+
+        RekeningBank::create($data + [
+            'is_active'   => true,
+            'diubah_oleh' => $request->user()->id_user,
+        ]);
+
+        return redirect()->route('admin.pengaturan.index')->with('success', 'Rekening ditambahkan.');
+    }
+
+    public function ubahRekening(Request $request, RekeningBank $rekening)
+    {
+        // Satu kantong error per rekening, mis. "rekening_3"
+        $data = $request->validateWithBag('rekening_' . $rekening->id_rekening, $this->aturanRekening(), $this->pesan(), $this->label());
+
+        $rekening->update($data + ['diubah_oleh' => $request->user()->id_user]);
+
+        return redirect()->route('admin.pengaturan.index')->with('success', 'Rekening diperbarui.');
+    }
+
+    public function toggleRekening(Request $request, RekeningBank $rekening)
+    {
+        $rekening->update([
+            'is_active'   => ! $rekening->is_active,
+            'diubah_oleh' => $request->user()->id_user,
+        ]);
+
+        return redirect()->route('admin.pengaturan.index')
+            ->with('success', $rekening->is_active ? 'Rekening diaktifkan.' : 'Rekening dinonaktifkan, tidak tampil ke pelanggan.');
+    }
+
+    public function hapusRekening(RekeningBank $rekening)
+    {
+        $rekening->delete();
+
+        return redirect()->route('admin.pengaturan.index')->with('success', 'Rekening dihapus.');
     }
 
     /* ================= TAB: MANAJEMEN LANDING PAGE ================= */
@@ -166,10 +214,17 @@ class PengaturanController extends Controller
             'toko_jam_senin_sabtu' => 'required|string|max:50',
             'toko_jam_minggu'      => 'required|string|max:50',
             'toko_buka'            => 'nullable|boolean',
-            // Rekening transfer bank. Boleh dikosongkan: selama kosong, pelanggan tidak ditawari Transfer Bank di checkout.
-            'bank_nama'            => 'nullable|string|max:50',
-            'bank_rekening'        => ['nullable', 'string', 'max:30', 'regex:/^[0-9\s\-]+$/'],
-            'bank_atas_nama'       => 'nullable|string|max:100',
+        ];
+    }
+
+    // Satu rekening. Dipakai bersama oleh form tambah dan form edit.
+    // Selama belum ada rekening aktif, pelanggan tidak ditawari Transfer Bank di checkout.
+    private function aturanRekening(): array
+    {
+        return [
+            'nama_bank'      => 'required|string|max:50',
+            'nomor_rekening' => ['required', 'string', 'max:30', 'regex:/^[0-9\s\-]+$/'],
+            'atas_nama'      => 'nullable|string|max:100',
         ];
     }
 
@@ -201,7 +256,7 @@ class PengaturanController extends Controller
             ],
             'string'   => ':attribute harus berupa teks.',
             'regex'    => 'Format :attribute tidak valid (hanya angka, spasi, +, -, dan tanda kurung).',
-            'bank_rekening.regex' => 'Nomor rekening hanya boleh berisi angka, spasi, dan tanda hubung (-).',
+            'nomor_rekening.regex' => 'Nomor rekening hanya boleh berisi angka, spasi, dan tanda hubung (-).',
             'qris_nmid.regex'     => 'NMID hanya boleh berisi huruf dan angka, tanpa spasi.',
             'image'    => ':attribute harus berupa gambar.',
             'mimes'    => ':attribute harus berformat JPG atau PNG.',
@@ -217,9 +272,9 @@ class PengaturanController extends Controller
             'toko_alamat'          => 'Alamat toko',
             'toko_jam_senin_sabtu' => 'Jam operasional Senin-Sabtu',
             'toko_jam_minggu'      => 'Jam operasional Minggu',
-            'bank_nama'            => 'Nama bank',
-            'bank_rekening'        => 'Nomor rekening',
-            'bank_atas_nama'       => 'Nama pemilik rekening',
+            'nama_bank'            => 'Nama bank',
+            'nomor_rekening'       => 'Nomor rekening',
+            'atas_nama'            => 'Nama pemilik rekening',
             'qris_gambar'          => 'Gambar QRIS',
             'qris_nmid'            => 'NMID',
             'footer_deskripsi'     => 'Deskripsi footer',
