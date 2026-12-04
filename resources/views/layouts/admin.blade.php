@@ -33,6 +33,13 @@
     ];
 
     $namaAdmin = auth()->user()?->nama ?? 'Admin';
+
+    // Tanggal terpilih: dari URL (?tanggal=YYYY-MM-DD), kalau tidak valid pakai hari ini
+    $input = request()->query('tanggal');
+    $valid = is_string($input)
+        && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $input, $m)
+        && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    $tanggalDipilih = $valid ? $input : now()->toDateString();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -715,15 +722,11 @@
         </a>
 
         <div class="top-kanan">
-            {{-- Chip tanggal --}}
-            @hasSection('top-tanggal')
-                @yield('top-tanggal')
-            @else
-                <div class="date-pill">
-                    {!! $ikon('calendar', 18) !!}
-                    <span>{{ now()->startOfWeek()->translatedFormat('d') }} - {{ now()->endOfWeek()->translatedFormat('d F Y') }}</span>
-                </div>
-            @endif
+            {{-- Chip tanggal: sama di semua halaman admin --}}
+            <div class="date-pill">
+                {!! $ikon('calendar', 18) !!}
+                <input type="date" id="tanggalGlobal" value="{{ $tanggalDipilih }}" aria-label="Pilih tanggal">
+            </div>
 
             {{-- Lonceng notifikasi: klik untuk membuka popup. Datanya ($notifikasi) dikirim oleh View composer di AppServiceProvider --}}
             @php $notif = $notifikasi ?? ['total' => 0, 'items' => []]; @endphp
@@ -797,7 +800,7 @@
         <ul class="sidebar-menu">
             @foreach ($menu as [$label, $ikonMenu, $rute, $pola])
                 <li @class(['active' => request()->routeIs($pola)])>
-                    <a href="{{ Route::has($rute) ? route($rute) : '#' }}">
+                    <a href="{{ Route::has($rute) ? route($rute, $valid ? ['tanggal' => $tanggalDipilih] : []) : '#' }}">
                         {!! $ikon($ikonMenu, 20) !!}
                         <span>{{ $label }}</span>
                     </a>
@@ -955,6 +958,16 @@
                 if (e.key === 'Escape') tutup();
             });
         })();
+    </script>
+
+    <script>
+        document.getElementById('tanggalGlobal').addEventListener('change', function () {
+            if (!this.value) return;
+            var url = new URL(window.location.href);
+            url.searchParams.set('tanggal', this.value);
+            url.searchParams.delete('page');
+            window.location.href = url.toString();
+        });
     </script>
 
     @stack('scripts')
