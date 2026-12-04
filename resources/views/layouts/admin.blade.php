@@ -457,6 +457,92 @@
             display: none;
         }
 
+        /* ---------- Modal konfirmasi logout ---------- */
+        .modal-logout {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(43, 12, 20, .5);
+        }
+
+        .modal-logout.tampil {
+            display: flex;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 380px;
+            background: #fff;
+            border: 1px solid var(--pink-garis);
+            border-radius: 16px;
+            padding: 26px 24px 20px;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(123, 24, 48, .25);
+        }
+
+        .modal-box .modal-ikon {
+            width: 54px;
+            height: 54px;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--pink-kartu);
+            color: var(--maroon);
+        }
+
+        .modal-box h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--maroon);
+        }
+
+        .modal-box p {
+            margin-top: 6px;
+            font-size: 13px;
+            color: var(--abu);
+        }
+
+        .modal-aksi {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-aksi button {
+            flex: 1;
+            padding: 10px 0;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .btn-batal {
+            background: #fff;
+            color: var(--maroon);
+            border: 1px solid var(--pink-garis);
+        }
+
+        .btn-batal:hover {
+            background: var(--pink-bg);
+        }
+
+        .btn-keluar {
+            background: var(--maroon);
+            color: #fff;
+            border: 1px solid var(--maroon);
+        }
+
+        .btn-keluar:hover {
+            background: #5f1224;
+        }
+
         /* ---------- Responsif (tablet & HP) ---------- */
         @media screen and (max-width: 900px) {
             body.menu-open {
@@ -696,7 +782,7 @@
                     </a>
 
                     @if (Route::has('logout'))
-                        <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin keluar?');">
+                        <form method="POST" action="{{ route('logout') }}" id="formLogout">
                             @csrf
                             <button type="submit">
                                 {!! $ikon('logout', 17) !!} Logout
@@ -769,6 +855,19 @@
         </footer>
     </main>
 
+    <!-- MODAL KONFIRMASI LOGOUT -->
+    <div class="modal-logout" id="modalLogout" role="dialog" aria-modal="true" aria-labelledby="judulLogout">
+        <div class="modal-box">
+            <div class="modal-ikon">{!! $ikon('logout', 24) !!}</div>
+            <h3 id="judulLogout">Apakah Anda ingin keluar?</h3>
+            <p>Anda perlu login kembali untuk mengakses panel admin.</p>
+            <div class="modal-aksi">
+                <button type="button" class="btn-batal" id="batalLogout">Batal</button>
+                <button type="button" class="btn-keluar" id="yaLogout">Ya, keluar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Buka/tutup menu samping di layar kecil
         (function () {
@@ -827,6 +926,37 @@
                 m.addEventListener('toggle', function () {
                     if (m.open) tutupSemua(m);
                 });
+            });
+        })();
+    </script>
+
+    <script>
+        // Modal konfirmasi logout (pengganti confirm() bawaan browser)
+        (function () {
+            var form = document.getElementById('formLogout');
+            var modal = document.getElementById('modalLogout');
+            if (!form || !modal) return;
+
+            function buka()  { modal.classList.add('tampil'); }
+            function tutup() { modal.classList.remove('tampil'); }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();   // tahan dulu, tampilkan modal
+                buka();
+            });
+
+            document.getElementById('batalLogout').addEventListener('click', tutup);
+
+            document.getElementById('yaLogout').addEventListener('click', function () {
+                form.submit();        // submit() langsung tidak memicu event submit lagi
+            });
+
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) tutup();   // klik area gelap = batal
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') tutup();
             });
         })();
     </script>
