@@ -356,16 +356,6 @@
                 @endif
             </div>
 
-            <div class="menu">
-                <button type="button" class="active" data-target="sec-data">
-                    Data Diri Saya
-                </button>
-
-                <button type="button" data-target="sec-pass">
-                    Ubah Kata Sandi
-                </button>
-            </div>
-
         </section>
 
         <div class="stack">
@@ -501,20 +491,6 @@
         </div>
     </div>
 </div>
-
-<script>
-document.querySelectorAll('.profil-page .menu button').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.profil-page .menu button')
-            .forEach(item => item.classList.remove('active'));
-
-        btn.classList.add('active');
-
-        document.getElementById(btn.dataset.target)
-            .scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-});
-</script>
 
 <script>
 // Pengecekan foto di browser. Pesan tampil di bawah input, bukan lewat alert().
