@@ -14,4 +14,9 @@
     .pr :focus-visible { outline:2px solid var(--maroon); outline-offset:2px; }
     .pr .toast { position:fixed; right:20px; bottom:20px; background:var(--maroon-dk); color:#fff; padding:12px 18px; border-radius:10px; font-size:13px; z-index:1100; opacity:0; transition:opacity .2s; pointer-events:none; }
     .pr .toast.show { opacity:1; } .pr .toast.error { background:#b3261e; }
+
+    /* Kartu ringkasan pink, sama dengan Pelanggan dan Pesanan */
+    .pr .stats .stat { background:#FAE6EB; border:1px solid #F3CCD6; border-left:4px solid #7B1830; border-radius:16px; }
+    .pr .stats .stat span { color:#7B1830; }
+    .pr .stats .stat strong { color:#7B1830; }
 </style>

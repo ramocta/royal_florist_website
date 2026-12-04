@@ -55,40 +55,40 @@
 
     {{-- KARTU STATISTIK (2 x 2 di HP, 4 sejajar di layar besar) --}}
     <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon bg-white p-4">
-            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon sm:grid">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full text-white sm:grid" style="background:#7B1830">
                 <x-icon name="cart" size="h-4 w-4" />
             </span>
-            <p class="text-xs text-neutral-600">Total Pesanan</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($stat['total'], 0, ',', '.') }}</p>
+            <p class="text-xs font-semibold text-maroon">Total Pesanan</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($stat['total'], 0, ',', '.') }}</p>
             <p class="mt-1 text-[11px] text-neutral-600">Pesanan bulan ini</p>
         </div>
 
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-blue-500 bg-white p-4">
-            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon sm:grid">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full text-white sm:grid" style="background:#7B1830">
                 <x-icon name="progress" size="h-4 w-4" />
             </span>
-            <p class="text-xs text-neutral-600">Perlu Diproses</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($stat['diproses'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] text-blue-700">Sedang dirangkai florist</p>
+            <p class="text-xs font-semibold text-maroon">Perlu Diproses</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($stat['diproses'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-neutral-600">Sedang dirangkai florist</p>
         </div>
 
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-amber-500 bg-white p-4">
-            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon sm:grid">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full text-white sm:grid" style="background:#7B1830">
                 <x-icon name="cube" size="h-4 w-4" />
             </span>
-            <p class="text-xs text-neutral-600">Siap Dikirim</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($stat['siap'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] text-amber-700">Menunggu kurir</p>
+            <p class="text-xs font-semibold text-maroon">Siap Dikirim</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($stat['siap'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-neutral-600">Menunggu kurir</p>
         </div>
 
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-green-500 bg-white p-4">
-            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon sm:grid">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 hidden h-8 w-8 place-items-center rounded-full text-white sm:grid" style="background:#7B1830">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </span>
-            <p class="text-xs text-neutral-600">Selesai Hari Ini</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($stat['selesai'], 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] text-green-700">Berhasil terkirim</p>
+            <p class="text-xs font-semibold text-maroon">Selesai Hari Ini</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($stat['selesai'], 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-neutral-600">Berhasil terkirim</p>
         </div>
     </section>
 
