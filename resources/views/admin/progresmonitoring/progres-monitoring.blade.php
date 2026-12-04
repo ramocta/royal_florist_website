@@ -548,7 +548,7 @@
                     <tr>
                         <td>{{ $orders->firstItem() + $index }}</td>
                         <td><strong>{{ $order->no_invoice }}</strong></td>
-                        <td>{{ $order->user?->name ?? 'Guest' }}</td>
+                        <td>{{ $order->user?->nama }}</td>
                         <td>{{ $order->dibuat_pada ? $order->dibuat_pada->format('d M Y H:i') : '-' }}</td>
                         <td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td>
                         <td>

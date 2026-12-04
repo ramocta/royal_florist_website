@@ -42,9 +42,13 @@ class CustomBouquetService
             $qty = (int) $row['jumlah'];
 
             // sama dengan logika checkout: status Tersedia, dan stok cukup bila produk dihitung per stok
-            $cukup = $p->status === 'Tersedia' && (! $p->pakai_stok || $p->stok >= $qty);
-            if (! $cukup) {
-                throw ValidationException::withMessages(['items' => "Stok {$p->nama_produk} tidak mencukupi."]);
+            if ($p->status !== 'Tersedia') {
+                throw ValidationException::withMessages(['items' => "{$p->nama_produk} sedang out of stock."]);
+            }
+            if ($p->pakai_stok && $p->stok < $qty) {
+                throw ValidationException::withMessages([
+                    'items' => "Jumlah {$p->nama_produk} melebihi stok yang tersedia (stok: {$p->stok}).",
+                ]);
             }
 
             $hargaSatuan = (int) $p->harga;
