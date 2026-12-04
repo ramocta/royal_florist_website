@@ -51,8 +51,9 @@ class LaporanPenjualanController extends Controller
     {
         /* ------------------------- Filter tanggal ------------------------- */
 
-        $endDate   = $this->parseTanggal($request->query('end_date')) ?? now()->toDateString();
-        $startDate = $this->parseTanggal($request->query('start_date'))
+        $tanggal = $this->parseTanggal($request->query('tanggal'));
+        $endDate = $tanggal ?? $this->parseTanggal($request->query('end_date')) ?? now()->toDateString();
+        $startDate = ($tanggal ? null : $this->parseTanggal($request->query('start_date')))
             ?? Carbon::parse($endDate)->subDays(6)->toDateString();
 
         if ($startDate > $endDate) {
