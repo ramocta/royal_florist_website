@@ -72,7 +72,7 @@
     <header class="nav">
         <div class="nav-in">
             <a class="brand" href="{{ route('pelanggan.beranda') }}">
-                <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="9" r="6" fill="#f4b6c6"/><circle cx="9" cy="17" r="6" fill="#e9a4b8"/><circle cx="23" cy="17" r="6" fill="#f4b6c6"/><circle cx="16" cy="23" r="6" fill="#e9a4b8"/><circle cx="16" cy="16" r="4" fill="#fff"/></svg>
+                <img src="{{ asset('images/logo.png') }}" alt="" style="width:36px; height:36px; object-fit:contain; flex:none;">
                 Royal Florist
             </a>
             <nav class="links" aria-label="Menu utama">
@@ -100,7 +100,7 @@
         <div class="foot-in">
             <div class="foot-brand">
                 <a class="brand" href="{{ url('/') }}">
-                    <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="9" r="6" fill="#f4b6c6"/><circle cx="9" cy="17" r="6" fill="#e9a4b8"/><circle cx="23" cy="17" r="6" fill="#f4b6c6"/><circle cx="16" cy="23" r="6" fill="#e9a4b8"/><circle cx="16" cy="16" r="4" fill="#fff"/></svg>
+                    <img src="{{ asset('images/logo.png') }}" alt="" style="width:36px; height:36px; object-fit:contain; flex:none;">
                     Royal Florist
                 </a>
                 <p>Fresh Flower &bull; Special Moment</p>
