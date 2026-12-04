@@ -27,7 +27,7 @@ class CustomBuketController extends Controller
                                   'harga'  => (int) $p->harga,
                                   'bobot'  => $p->bobot_kapasitas,
                                   'foto'   => $p->foto_url,
-                                  'maks'   => $p->pakai_stok ? $p->stok : 50,
+                                  'stok'   => $p->stok,
                                   'ada'    => $p->status === 'Tersedia',
                               ]),
             'wrappings' => WrappingColor::where('is_active', true)->get(),
@@ -47,11 +47,11 @@ class CustomBuketController extends Controller
         $cb = $this->service->simpan($r->user()->id_user, $r->validated());
 
         session(['custom_checkout' => ['id_cb' => $cb->id_custom_bouquet]]);
-        session()->forget('beli_langsung');   // jangan bentrok dengan "Beli Sekarang"
+        session()->forget('beli_langsung');
 
         return response()->json([
             'ok'       => true,
-            'redirect' => route('pelanggan.checkout', ['langsung' => 1]),   // sesuaikan nama route checkout Anda
+            'redirect' => route('pelanggan.checkout', ['langsung' => 1]),
         ]);
 }
 }
