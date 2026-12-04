@@ -970,6 +970,43 @@
         });
     </script>
 
+    <div class="modal-logout" id="modalHapus" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <h3>Apakah Anda akan menghapus?</h3>
+            <p id="pesanHapus"></p>
+            <div class="modal-aksi">
+                <button type="button" class="btn-batal" id="batalHapus">Batal</button>
+                <button type="button" class="btn-keluar" id="yaHapus">Ya, hapus</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var modal = document.getElementById('modalHapus');
+            var formAktif = null;
+            function tutup() { modal.classList.remove('tampil'); formAktif = null; }
+
+            document.addEventListener('submit', function (e) {
+                var asli = e.target.getAttribute('onsubmit') || '';
+                var cocok = asli.match(/confirm\(\s*(['"])([\s\S]*)\1\s*\)/);
+                if (!cocok) return;
+                e.preventDefault();
+                e.stopPropagation();
+                formAktif = e.target;
+                document.getElementById('pesanHapus').textContent = cocok[2].replace(/\\(.)/g, '$1');
+                modal.classList.add('tampil');
+                document.getElementById('batalHapus').focus();
+            }, true);
+
+            document.getElementById('batalHapus').addEventListener('click', tutup);
+            document.getElementById('yaHapus').addEventListener('click', function () {
+                if (formAktif) formAktif.submit();
+            });
+            modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
+        })();
+    </script>
+
     @stack('scripts')
 </body>
 </html>
