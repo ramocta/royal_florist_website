@@ -501,9 +501,9 @@
             </ul>
 
             <!-- Tombol Keluar Akun (Logout) -->
-            <form action="{{ route('logout') }}" method="POST">
+            <form id="logoutForm" action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn-logout">
+                <button type="button" class="btn-logout" onclick="openLogoutModal()">
                     <i class="bi bi-box-arrow-right"></i> Keluar Akun
                 </button>
             </form>
@@ -791,6 +791,27 @@
     </div>
 </div>
 
+{{-- ================= MODAL KONFIRMASI LOGOUT ================= --}}
+<div class="rf-modal-overlay" id="logoutModal" onclick="if(event.target === this) closeLogoutModal()">
+    <div class="rf-modal" style="max-width: 380px;" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+        <button type="button" class="rf-modal-close" onclick="closeLogoutModal()" aria-label="Tutup">&times;</button>
+
+        <h5 class="rf-modal-title" id="logoutModalTitle" style="margin-bottom: 10px;">Keluar dari Akun?</h5>
+        <p class="text-muted small" style="margin-bottom: 22px;">
+            Apakah Anda yakin ingin keluar dari akun ini?
+        </p>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-modal-delete" onclick="submitLogoutForm()">
+                Ya, Keluar Akun
+            </button>
+            <button type="button" class="btn-modal-edit" onclick="closeLogoutModal()">
+                Batal
+            </button>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
@@ -814,8 +835,24 @@ function closeAvatarModal() {
     document.getElementById('avatarModal').classList.remove('open');
 }
 
+function openLogoutModal() {
+    document.getElementById('logoutModal').classList.add('open');
+}
+
+function closeLogoutModal() {
+    document.getElementById('logoutModal').classList.remove('open');
+}
+
+function submitLogoutForm() {
+    document.getElementById('logoutForm').submit();
+}
+
 document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeAvatarModal();
+    if (e.key === 'Escape') {
+        closeAvatarModal();
+        closeLogoutModal();
+        closeAlamatModal();
+    }
 });
 
 document.getElementById('avatarFileInput').addEventListener('change', function () {
