@@ -99,9 +99,11 @@
             color: var(--maroon);
         }
 
-        .brand svg.logo {
+        .brand svg.logo,
+        .brand img.logo {
             width: 44px;
             height: 44px;
+            object-fit: contain;
         }
 
         .brand-teks .nama {
@@ -612,7 +614,8 @@
                 font-size: 24px;
             }
 
-            .brand svg.logo {
+            .brand svg.logo,
+            .brand img.logo {
                 width: 34px;
                 height: 34px;
             }
@@ -703,14 +706,7 @@
         </button>
 
         <a href="{{ Route::has('admin.dashboard') ? route('admin.dashboard') : '#' }}" class="brand">
-            <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M24 8c-5 0-9 3.5-9 8 0 3.5 2.3 6 5 7.2M24 8c5 0 9 3.5 9 8 0 3.5-2.3 6-5 7.2"/>
-                <path d="M24 8c-2.2 2.5-2.2 6 0 9 2.2-3 2.2-6.5 0-9z"/>
-                <path d="M20 23.2c1.2.5 2.5.8 4 .8s2.8-.3 4-.8"/>
-                <path d="M24 24v18"/>
-                <path d="M24 34c-4.5-.5-7.5-3-8.5-6.5 4 0 7.5 2 8.5 6.5z"/>
-                <path d="M24 38c4-.5 7-2.8 8-6-3.8 0-7 1.8-8 6z"/>
-            </svg>
+            <img src="{{ asset('images/logo.png') }}" alt="Royal Florist" class="logo">
 
             <div class="brand-teks">
                 <div class="nama">Royal Florist</div>
