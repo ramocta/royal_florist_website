@@ -189,7 +189,7 @@
 
     // Nomor WhatsApp toko untuk tombol "Hubungi Toko".
     // GANTI dengan nomor asli, format 62..., tanpa tanda +, spasi, atau strip.
-    $waToko = '6285735896';
+    $waToko = '6285735896196';
 
     $statusUi = [
         'menunggu_pembayaran'   => ['Menunggu Pembayaran', 'warn'],
