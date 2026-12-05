@@ -21,8 +21,8 @@
         .nav-in { max-width:1240px; margin:0 auto; padding:0 24px; height:var(--nav-h); display:flex; align-items:center; justify-content:space-between; gap:16px; }
         .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-family:'Playfair Display', serif; font-weight:700; font-size:21px; }
         .links { display:flex; gap:6px; }
-        .links a { text-decoration:none; font-size:14px; font-weight:500; padding:9px 18px; border-radius:99px; color:rgba(255,255,255,.88); transition:background .15s; }
-        .links a:hover { background:rgba(255,255,255,.12); }
+        .links a { text-decoration:none; font-size:14px; font-weight:500; padding:9px 18px; border-radius:99px; color:rgba(255,255,255,.88); transition:background .15s, color .15s; }
+        .links a:hover { background:#fff; color:var(--maroon); }
         .links a.on { background:#fff; color:var(--maroon); font-weight:600; }
         .nav-r { display:flex; align-items:center; gap:12px; }
         .cart { position:relative; width:42px; height:42px; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:#fff; display:grid; place-items:center; cursor:pointer; }
@@ -76,9 +76,9 @@
                 Royal Florist
             </a>
             <nav class="links" aria-label="Menu utama">
-                <a href="{{ route('pelanggan.beranda') }}"class="{{ request()->routeIs('pelanggan.beranda') ? 'on' : '' }}">Beranda</a>
+                <a href="{{ route('pelanggan.beranda') }}" class="{{ request()->routeIs('pelanggan.beranda') ? 'on' : '' }}">Beranda</a>
                 <a href="{{ route('pelanggan.katalog') }}" class="{{ request()->routeIs('pelanggan.katalog') ? 'on' : '' }}">Katalog</a>
-                <a href="{{ route('custom-buket') }}" class="{{ request()->routeIs('pelanggan.custom-buket') ? 'on' : '' }}">Custom Buket</a>
+                <a href="{{ route('custom-buket') }}" class="{{ request()->is('custom-buket*') ? 'on' : '' }}">Custom Buket</a>
                 <a href="{{ route('pelanggan.riwayat') }}" class="{{ request()->routeIs('pelanggan.riwayat') ? 'on' : '' }}">Riwayat Pesanan</a>
             </nav>
             <div class="nav-r">
@@ -109,33 +109,29 @@
         </div>
     </footer>
 
-   
-<nav class="tabbar" aria-label="Menu utama">
-    <a class="tab {{ request()->routeIs('pelanggan.beranda') ? 'on' : '' }}"href="{{ route('pelanggan.beranda') }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
-        </svg>Beranda
-    </a>
+    <nav class="tabbar" aria-label="Menu utama">
+        <a class="tab {{ request()->routeIs('pelanggan.beranda') ? 'on' : '' }}" href="{{ route('pelanggan.beranda') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+            </svg>Beranda
+        </a>
 
-    <a class="tab {{ request()->routeIs('pelanggan.katalog') ? 'on' : '' }}" href="{{ route('pelanggan.katalog') }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Katalog
-    </a>
+        <a class="tab {{ request()->routeIs('pelanggan.katalog') ? 'on' : '' }}" href="{{ route('pelanggan.katalog') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Katalog
+        </a>
 
-    <a class="tab {{ request()->routeIs('custom-buket') ? 'on' : '' }}" href="{{ route('custom-buket') }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Custom
-    </a>
+        <a class="tab {{ request()->is('custom-buket*') ? 'on' : '' }}" href="{{ route('custom-buket') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Custom
+        </a>
 
-    <a class="tab {{ request()->routeIs('pelanggan.riwayat') ? 'on' : '' }}" href="{{ route('pelanggan.riwayat') }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg>Pesanan
-    </a>
+        <a class="tab {{ request()->routeIs('pelanggan.riwayat') ? 'on' : '' }}" href="{{ route('pelanggan.riwayat') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6"/></svg>Pesanan
+        </a>
 
-
-
-    <a class="tab {{ request()->routeIs('pelanggan.profile') ? 'on' : '' }}" href="{{ route('pelanggan.profile') }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil
-    </a>
-</nav>
-
+        <a class="tab {{ request()->routeIs('pelanggan.profile') ? 'on' : '' }}" href="{{ route('pelanggan.profile') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil
+        </a>
+    </nav>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -176,14 +172,14 @@
                 el.className = 'fly';
                 el.style.left = (x0 - 32) + 'px';
                 el.style.top = (y0 - 32) + 'px';
-                if (src.tagName === 'IMG') el.style.backgroundImage = `url("${src.currentSrc || src.src}")`;
+                if (src.tagName === 'IMG') el.style.backgroundImage = url("${src.currentSrc || src.src}");
                 else el.appendChild(src.cloneNode(true));
                 document.body.appendChild(el);
 
                 el.animate([
                     { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-                    { transform: `translate(${dx * .5}px, ${dy * .5 - 90}px) scale(.75)`, opacity: 1, offset: .5 },
-                    { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: .7 }
+                    { transform: translate(${dx * .5}px, ${dy * .5 - 90}px) scale(.75), opacity: 1, offset: .5 },
+                    { transform: translate(${dx}px, ${dy}px) scale(.2), opacity: .7 }
                 ], { duration: 750, easing: 'cubic-bezier(.45, 0, .55, 1)' }).onfinish = () => {
                     el.remove();
                     done();
@@ -206,22 +202,22 @@
         document.getElementById('cartBtn').addEventListener('click', () => { window.location.href = @json(route('pelanggan.keranjang')); });
     </script>
     @stack('scripts')
-<script>
-    // Tombol "Hubungi Toko" membuka WhatsApp
-    document.addEventListener('click', function (e) {
-        var tombol = e.target.closest('a, button');
-        if (!tombol || tombol.textContent.trim() !== 'Hubungi Toko') return;
-        e.preventDefault();
-        e.stopPropagation();
+    <script>
+        // Tombol "Hubungi Toko" membuka WhatsApp
+        document.addEventListener('click', function (e) {
+            var tombol = e.target.closest('a, button');
+            if (!tombol || tombol.textContent.trim() !== 'Hubungi Toko') return;
+            e.preventDefault();
+            e.stopPropagation();
 
-        var kotak = tombol.parentElement, nomor = null;
-        while (kotak && !nomor) {
-            nomor = kotak.textContent.match(/RF-\d{8}-\d+/);
-            kotak = kotak.parentElement;
-        }
-        var pesan = 'Halo Royal Florist, saya ingin bertanya' + (nomor ? ' tentang pesanan ' + nomor[0] : '') + '.';
-        window.open('https://wa.me/6285735896196?text=' + encodeURIComponent(pesan), '_blank');
-    }, true);
-</script>
+            var kotak = tombol.parentElement, nomor = null;
+            while (kotak && !nomor) {
+                nomor = kotak.textContent.match(/RF-\d{8}-\d+/);
+                kotak = kotak.parentElement;
+            }
+            var pesan = 'Halo Royal Florist, saya ingin bertanya' + (nomor ? ' tentang pesanan ' + nomor[0] : '') + '.';
+            window.open('https://wa.me/6285735896196?text=' + encodeURIComponent(pesan), '_blank');
+        }, true);
+    </script>
 </body>
 </html>
