@@ -206,5 +206,22 @@
         document.getElementById('cartBtn').addEventListener('click', () => { window.location.href = @json(route('pelanggan.keranjang')); });
     </script>
     @stack('scripts')
+<script>
+    // Tombol "Hubungi Toko" membuka WhatsApp
+    document.addEventListener('click', function (e) {
+        var tombol = e.target.closest('a, button');
+        if (!tombol || tombol.textContent.trim() !== 'Hubungi Toko') return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        var kotak = tombol.parentElement, nomor = null;
+        while (kotak && !nomor) {
+            nomor = kotak.textContent.match(/RF-\d{8}-\d+/);
+            kotak = kotak.parentElement;
+        }
+        var pesan = 'Halo Royal Florist, saya ingin bertanya' + (nomor ? ' tentang pesanan ' + nomor[0] : '') + '.';
+        window.open('https://wa.me/6285735896196?text=' + encodeURIComponent(pesan), '_blank');
+    }, true);
+</script>
 </body>
 </html>
