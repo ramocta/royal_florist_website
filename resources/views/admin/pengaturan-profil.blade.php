@@ -81,32 +81,6 @@
                 </div>
 
                 <hr class="my-6 border-pinkline">
-
-                {{-- Rekening tujuan Transfer Bank. Tampil di halaman pembayaran pelanggan yang memilih Transfer Bank. --}}
-                <h2 class="font-display text-xl font-semibold text-maroon">Rekening Transfer Bank</h2>
-                <p class="text-xs text-neutral-500">Pelanggan yang memilih Transfer Bank di checkout akan melihat rekening ini. Kosongkan nama bank atau nomor rekening untuk menyembunyikan pilihan Transfer Bank.</p>
-
-                <div class="mt-4 space-y-4">
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="bank_nama" class="{{ $label }}">Nama Bank</label>
-                            <input id="bank_nama" type="text" name="bank_nama" value="{{ old('bank_nama', $s('bank_nama')) }}" maxlength="50" placeholder="Contoh: BCA" class="{{ $input }}">
-                            @error('bank_nama') <p class="{{ $err }}">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
-                            <label for="bank_rekening" class="{{ $label }}">Nomor Rekening</label>
-                            <input id="bank_rekening" type="text" name="bank_rekening" value="{{ old('bank_rekening', $s('bank_rekening')) }}" maxlength="30" inputmode="numeric" class="{{ $input }}">
-                            @error('bank_rekening') <p class="{{ $err }}">{{ $message }}</p> @enderror
-                        </div>
-                    </div>
-                    <div>
-                        <label for="bank_atas_nama" class="{{ $label }}">Atas Nama</label>
-                        <input id="bank_atas_nama" type="text" name="bank_atas_nama" value="{{ old('bank_atas_nama', $s('bank_atas_nama')) }}" maxlength="100" class="{{ $input }}">
-                        @error('bank_atas_nama') <p class="{{ $err }}">{{ $message }}</p> @enderror
-                    </div>
-                </div>
-
-                <hr class="my-6 border-pinkline">
                 <div class="flex items-center justify-between">
                     {{-- Batal: muat ulang halaman, jadi perubahan yang belum disimpan dibuang --}}
                     <a href="{{ route('admin.pengaturan.index') }}"
@@ -140,4 +114,105 @@
             </aside>
         </div>
     </form>
+
+    {{--
+        REKENING TRANSFER BANK
+        Sengaja di LUAR form Profil Toko: tiap rekening punya form sendiri (simpan / aktif-nonaktif / hapus),
+        dan HTML tidak membolehkan form di dalam form.
+    --}}
+    <section class="mt-5 rounded-2xl bg-white p-6">
+        <h2 class="font-display text-xl font-semibold text-maroon">Rekening Transfer Bank</h2>
+        <p class="text-xs text-neutral-500">Semua rekening yang aktif ditampilkan ke pelanggan yang memilih Transfer Bank, dan pelanggan bebas memilih salah satunya. Pilihan Transfer Bank disembunyikan selama belum ada rekening aktif.</p>
+        <hr class="my-4 border-pinkline">
+
+        <div class="space-y-4">
+            @forelse ($daftarRekening as $r)
+                @php
+                    // Nama "kantong" error milik baris ini (sama dengan yang dipakai controller)
+                    $bag = 'rekening_' . $r->id_rekening;
+                    // Kalau baris INI yang gagal validasi, isi ulang dari old() supaya ketikan admin tidak hilang;
+                    // kalau tidak, tampilkan nilai dari database
+                    $isi = fn (string $kolom) => $errors->hasBag($bag) ? old($kolom) : $r->$kolom;
+                @endphp
+
+                <div class="rounded-xl border border-pinkline p-4 {{ $r->is_active ? '' : 'bg-neutral-50' }}">
+                    <div class="mb-3 flex items-center justify-between">
+                        <span class="rounded-full px-3 py-0.5 text-xs font-semibold {{ $r->is_active ? 'bg-green-100 text-green-700' : 'bg-neutral-200 text-neutral-600' }}">
+                            {{ $r->is_active ? 'Aktif' : 'Nonaktif' }}
+                        </span>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.pengaturan.rekening.ubah', $r) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="grid gap-3 sm:grid-cols-3">
+                            <div>
+                                <label for="nama_bank_{{ $r->id_rekening }}" class="{{ $label }}">Nama Bank</label>
+                                <input id="nama_bank_{{ $r->id_rekening }}" type="text" name="nama_bank" value="{{ $isi('nama_bank') }}" maxlength="50" class="{{ $input }}">
+                                @error('nama_bank', $bag) <p class="{{ $err }}">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="nomor_rekening_{{ $r->id_rekening }}" class="{{ $label }}">Nomor Rekening</label>
+                                <input id="nomor_rekening_{{ $r->id_rekening }}" type="text" name="nomor_rekening" value="{{ $isi('nomor_rekening') }}" maxlength="30" inputmode="numeric" class="{{ $input }}">
+                                @error('nomor_rekening', $bag) <p class="{{ $err }}">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="atas_nama_{{ $r->id_rekening }}" class="{{ $label }}">Atas Nama</label>
+                                <input id="atas_nama_{{ $r->id_rekening }}" type="text" name="atas_nama" value="{{ $isi('atas_nama') }}" maxlength="100" class="{{ $input }}">
+                                @error('atas_nama', $bag) <p class="{{ $err }}">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        <button class="mt-3 rounded-xl bg-maroon px-5 py-2 text-sm font-medium text-white hover:opacity-90">Simpan</button>
+                    </form>
+
+                    {{-- Aktif/nonaktif dan hapus: form terpisah (bukan di dalam form simpan di atas) --}}
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <form method="POST" action="{{ route('admin.pengaturan.rekening.toggle', $r) }}">
+                            @csrf
+                            @method('PATCH')
+                            <button class="rounded-xl border border-pinkline bg-white px-4 py-2 text-sm font-medium text-maroon hover:bg-pinksoft">
+                                {{ $r->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ route('admin.pengaturan.rekening.hapus', $r) }}"
+                              onsubmit="return confirm('Hapus rekening {{ e($r->nama_bank) }} ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">Hapus</button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <p class="rounded-xl bg-pinksoft px-4 py-3 text-sm text-neutral-600">Belum ada rekening. Tambahkan di bawah.</p>
+            @endforelse
+        </div>
+
+        <hr class="my-6 border-pinkline">
+
+        {{-- Tambah rekening baru --}}
+        @php $adaGalatTambah = $errors->hasBag('tambahRekening'); @endphp
+        <form method="POST" action="{{ route('admin.pengaturan.rekening.tambah') }}">
+            @csrf
+            <h3 class="text-sm font-semibold text-maroon">Tambah Rekening</h3>
+            <div class="mt-3 grid gap-3 sm:grid-cols-3">
+                <div>
+                    <label for="tambah_nama_bank" class="{{ $label }}">Nama Bank</label>
+                    <input id="tambah_nama_bank" type="text" name="nama_bank" value="{{ $adaGalatTambah ? old('nama_bank') : '' }}" maxlength="50" placeholder="Contoh: BCA" class="{{ $input }}">
+                    @error('nama_bank', 'tambahRekening') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="tambah_nomor_rekening" class="{{ $label }}">Nomor Rekening</label>
+                    <input id="tambah_nomor_rekening" type="text" name="nomor_rekening" value="{{ $adaGalatTambah ? old('nomor_rekening') : '' }}" maxlength="30" inputmode="numeric" class="{{ $input }}">
+                    @error('nomor_rekening', 'tambahRekening') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="tambah_atas_nama" class="{{ $label }}">Atas Nama</label>
+                    <input id="tambah_atas_nama" type="text" name="atas_nama" value="{{ $adaGalatTambah ? old('atas_nama') : '' }}" maxlength="100" class="{{ $input }}">
+                    @error('atas_nama', 'tambahRekening') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                </div>
+            </div>
+            <button class="mt-3 rounded-xl bg-maroon px-5 py-2 text-sm font-medium text-white hover:opacity-90">Tambah Rekening</button>
+        </form>
+    </section>
 @endsection

@@ -12,7 +12,11 @@ use App\Http\Controllers\admin\StockController;
 use App\Http\Controllers\admin\OrderProgressController;
 use App\Http\Controllers\admin\ProfilController;
 use App\Http\Controllers\Admin\PengaturanController;
+
+//for auth
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ForgotPasswordController;
+use App\Http\Controllers\ResetPasswordController;
 
 // Use For Pelanggan
 use App\Http\Controllers\pelanggan\BerandaController;
@@ -50,6 +54,19 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 Route::post('/register', [AuthController::class, 'register'])->name('register.proses');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showForm'])
+        ->name('password.request');
+
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
+        ->name('password.update');
 /*
 |--------------------------------------------------------------------------
 | Area Admin & Karyawan -> /admin/*
@@ -108,7 +125,7 @@ Route::middleware(['auth', RoleMiddleware::class . ':admin,karyawan'])
         Route::delete('pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
 
         // Pesanan
-                // Pesanan
+        // Pesanan
         Route::get('pesanan', [PesananController::class, 'index'])->name('pesanan.index');
         Route::get('pesanan/export', [PesananController::class, 'export'])->name('pesanan.export');
         Route::get('pesanan/create', [PesananController::class, 'create'])->name('pesanan.create');
@@ -135,6 +152,12 @@ Route::middleware(['auth', RoleMiddleware::class . ':admin,karyawan'])
         Route::delete('pengaturan/banner/{banner}', [PengaturanController::class, 'hapusBanner'])->name('pengaturan.banner.hapus');
         Route::get('pengaturan/qris', [PengaturanController::class, 'qris'])->name('pengaturan.qris');
         Route::put('pengaturan/qris', [PengaturanController::class, 'updateQris'])->name('pengaturan.qris.update');
+
+        // Rekening transfer bank (tampil di tab Profil Toko)
+        Route::post('pengaturan/rekening', [PengaturanController::class, 'tambahRekening'])->name('pengaturan.rekening.tambah');
+        Route::put('pengaturan/rekening/{rekening}', [PengaturanController::class, 'ubahRekening'])->name('pengaturan.rekening.ubah');
+        Route::patch('pengaturan/rekening/{rekening}/toggle', [PengaturanController::class, 'toggleRekening'])->name('pengaturan.rekening.toggle');
+        Route::delete('pengaturan/rekening/{rekening}', [PengaturanController::class, 'hapusRekening'])->name('pengaturan.rekening.hapus');
     });
 
 /*
@@ -167,6 +190,10 @@ Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])
 
         // Riwayat Pesanan
         Route::get('riwayat-pesanan', [RiwayatPesananController::class, 'index'])->name('riwayat');
+        Route::get('riwayat-pesanan/{order}/bukti', [RiwayatPesananController::class, 'bukti'])
+             ->name('riwayat.bukti');
+        Route::post('riwayat-pesanan/{order}/batal', [RiwayatPesananController::class, 'batal'])
+            ->name('riwayat.batal');
 
         // Checkout
         Route::get('checkout', [CheckoutController::class, 'index'])->name('checkout');
@@ -193,13 +220,13 @@ Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])
         Route::delete('/profile/photo', [ProfileController::class, 'deleteProfile'])->name('profile.deletePhoto');
     });
 
+    // routes/web.php (di dalam group middleware auth + role pelanggan yang sudah ada)
+    Route::get('/custom-buket',         [CustomBuketController::class, 'index'])->name('custom-buket');
+    Route::post('/custom-buket/hitung', [CustomBuketController::class, 'hitung'])->name('custom-buket.hitung');
+    Route::post('/custom-buket',        [CustomBuketController::class, 'store'])->name('custom-buket.store');
+
 /*
 |--------------------------------------------------------------------------
 | Custom Buket (khusus pelanggan)
 |--------------------------------------------------------------------------
 */
-
-Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])->group(function () {
-    Route::get('/custom-buket', [CustomBuketController::class, 'index'])->name('custom-buket.index');
-    Route::post('/custom-buket', [CustomBuketController::class, 'store'])->name('custom-buket.store');
-});

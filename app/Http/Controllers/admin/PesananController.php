@@ -342,7 +342,7 @@ class PesananController extends Controller
     // UPDATE: simpan perubahan. Stok lama dikembalikan dulu, lalu dihitung ulang dari item yang baru.
     public function update(Request $request, Order $order)
     {
-        $data = $this->validasi($request);
+        $data = $this->validasi($request, $order);
 
         DB::transaction(function () use ($data, $order) {
             $order = Order::with('items')->lockForUpdate()->findOrFail($order->id_order);
@@ -353,7 +353,7 @@ class PesananController extends Controller
             $this->kembalikanStok($order);
             $order->items()->delete();
 
-            $idUser = $this->tentukanPelanggan($data);
+            $idUser = $this->tentukanPelanggan($data, $order);
 
             [$total, $baris]    = $this->susunItem($data['items'], $hargaLama);
             [$dp, $statusBayar] = $this->hitungPembayaran($data, $total);
@@ -406,7 +406,7 @@ class PesananController extends Controller
     }
 
     // Aturan validasi form pesanan (dipakai store dan update)
-    private function validasi(Request $request): array
+    private function validasi(Request $request, ?Order $order = null): array
     {
         return $request->validate([
             'metode_pembayaran'  => ['required', Rule::in(self::METODE)],
@@ -417,13 +417,12 @@ class PesananController extends Controller
             'items'              => 'required|array|min:1',
             'items.*.id_product' => ['required', 'distinct', Rule::exists('products', 'id_product')],
             'items.*.jumlah'     => 'required|integer|min:1',
-            'mode_pelanggan'     => ['nullable', Rule::in(['ada', 'baru', 'tanpa'])],
+            'mode_pelanggan'     => ['nullable', Rule::in(['ada', 'baru', 'edit'])],
             'id_user'            => ['nullable', 'required_if:mode_pelanggan,ada', Rule::exists('users', 'id_user')->where('role', 'pelanggan')],
-            'pelanggan_nama'     => ['nullable', 'required_if:mode_pelanggan,baru', 'string', 'max:100'],
-            'pelanggan_email'    => ['nullable', 'required_if:mode_pelanggan,baru', 'email', 'max:100', 'unique:users,email'],
-            'pelanggan_telepon'  => ['nullable', 'required_if:mode_pelanggan,baru', 'string', 'max:15'],
+            'pelanggan_nama'     => ['nullable', 'required_if:mode_pelanggan,baru,edit', 'string', 'max:100'],
+            'pelanggan_email'    => ['nullable', 'required_if:mode_pelanggan,baru,edit', 'email', 'max:100', Rule::unique('users', 'email')->ignore($order?->id_user, 'id_user')],
+            'pelanggan_telepon'  => ['nullable', 'required_if:mode_pelanggan,baru,edit', 'string', 'max:15'],
             'pelanggan_alamat'   => ['nullable', 'string', 'max:255'],
-            'pelanggan_password' => ['nullable', 'string', 'min:6'],
         ], [
             'required'    => ':attribute wajib diisi.',
             'required_if' => ':attribute wajib diisi untuk pembayaran DP.',
@@ -454,18 +453,37 @@ class PesananController extends Controller
             'pelanggan_email'    => 'Email pelanggan',
             'pelanggan_telepon'  => 'No. HP pelanggan',
             'pelanggan_alamat'   => 'Alamat pelanggan',
-            'pelanggan_password' => 'Password',
         ]);
     }
 
-    // Pelanggan: pilih yang sudah ada, buat akun baru, atau tanpa data (beli langsung di toko)
-    private function tentukanPelanggan(array $data): ?int
+    // Pelanggan: pilih yang sudah ada atau buat akun baru (password dibuat otomatis)
+    private function tentukanPelanggan(array $data, ?Order $order = null): ?int
     {
-        return match ($data['mode_pelanggan'] ?? 'tanpa') {
+        return match ($data['mode_pelanggan'] ?? 'ada') {
             'ada'   => (int) $data['id_user'],
             'baru'  => $this->buatPelanggan($data),
+            'edit'  => $this->perbaruiPelanggan($data, $order),
             default => null,
         };
+    }
+
+    // Mode edit: ubah data pelanggan milik pesanan ini; kalau pesanan lama belum punya pelanggan, buat baru
+    private function perbaruiPelanggan(array $data, ?Order $order): int
+    {
+        $user = $order?->id_user ? User::find($order->id_user) : null;
+
+        if (! $user) {
+            return $this->buatPelanggan($data);
+        }
+
+        $user->forceFill([
+            'nama'        => $data['pelanggan_nama'],
+            'email'       => $data['pelanggan_email'],
+            'nmr_telepon' => $data['pelanggan_telepon'],
+            'alamat'      => $data['pelanggan_alamat'] ?? '-',
+        ])->save();
+
+        return $user->id_user;
     }
 
     // Susun baris item dan hitung total. Stok dikurangi hanya untuk produk yang dihitung per stok.
@@ -572,7 +590,7 @@ class PesananController extends Controller
             'email'       => $data['pelanggan_email'],
             'nmr_telepon' => $data['pelanggan_telepon'],
             'alamat'      => $data['pelanggan_alamat'] ?? '-',
-            'password'    => Hash::make($data['pelanggan_password'] ?? Str::random(12)),
+            'password'    => Hash::make(Str::random(12)),
             'role'        => 'pelanggan',
             'status'      => 'aktif',
         ]);

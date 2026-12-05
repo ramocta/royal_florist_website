@@ -387,6 +387,7 @@
         .filter-group { width: 100%; }
         .search-input, .select-filter { flex: 1; min-width: 100%; }
     }
+.cards-grid .card { background:#FAE6EB; border:1px solid #F3CCD6; border-left:4px solid #7B1830; border-radius:16px; } .cards-grid .card-icon { background:#7B1830; color:#fff; border-radius:50%; } .cards-grid .card-title { color:#7B1830; font-weight:600; }
 </style>
 @endsection
 

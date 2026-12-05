@@ -72,13 +72,13 @@
     <header class="nav">
         <div class="nav-in">
             <a class="brand" href="{{ route('pelanggan.beranda') }}">
-                <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="9" r="6" fill="#f4b6c6"/><circle cx="9" cy="17" r="6" fill="#e9a4b8"/><circle cx="23" cy="17" r="6" fill="#f4b6c6"/><circle cx="16" cy="23" r="6" fill="#e9a4b8"/><circle cx="16" cy="16" r="4" fill="#fff"/></svg>
+                <img src="{{ asset('images/logo.png') }}" alt="" style="width:36px; height:36px; object-fit:contain; flex:none;">
                 Royal Florist
             </a>
             <nav class="links" aria-label="Menu utama">
                 <a href="{{ route('pelanggan.beranda') }}"class="{{ request()->routeIs('pelanggan.beranda') ? 'on' : '' }}">Beranda</a>
                 <a href="{{ route('pelanggan.katalog') }}" class="{{ request()->routeIs('pelanggan.katalog') ? 'on' : '' }}">Katalog</a>
-                <a href="{{ route('custom-buket.index') }}" class="{{ request()->routeIs('custom-buket.*') ? 'on' : '' }}">Custom Buket</a>
+                <a href="{{ route('custom-buket') }}" class="{{ request()->routeIs('pelanggan.custom-buket') ? 'on' : '' }}">Custom Buket</a>
                 <a href="{{ route('pelanggan.riwayat') }}" class="{{ request()->routeIs('pelanggan.riwayat') ? 'on' : '' }}">Riwayat Pesanan</a>
             </nav>
             <div class="nav-r">
@@ -100,7 +100,7 @@
         <div class="foot-in">
             <div class="foot-brand">
                 <a class="brand" href="{{ url('/') }}">
-                    <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="9" r="6" fill="#f4b6c6"/><circle cx="9" cy="17" r="6" fill="#e9a4b8"/><circle cx="23" cy="17" r="6" fill="#f4b6c6"/><circle cx="16" cy="23" r="6" fill="#e9a4b8"/><circle cx="16" cy="16" r="4" fill="#fff"/></svg>
+                    <img src="{{ asset('images/logo.png') }}" alt="" style="width:36px; height:36px; object-fit:contain; flex:none;">
                     Royal Florist
                 </a>
                 <p>Fresh Flower &bull; Special Moment</p>
@@ -121,7 +121,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Katalog
     </a>
 
-    <a class="tab {{ request()->routeIs('custom-buket.*') ? 'on' : '' }}" href="{{ route('custom-buket.index') }}">
+    <a class="tab {{ request()->routeIs('custom-buket') ? 'on' : '' }}" href="{{ route('custom-buket') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Custom
     </a>
 

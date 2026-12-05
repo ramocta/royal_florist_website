@@ -5,6 +5,7 @@ namespace App\Http\Controllers\pelanggan;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Models\RekeningBank;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class PembayaranController extends Controller
             'metode'     => $order->metode_pembayaran,
             'qris'       => $this->urlQris(),
             'nmid'       => Setting::ambil('qris_nmid'),
-            'bank'       => Setting::rekeningBank(),   // null = rekening belum diisi admin
+            'daftarRekening' => RekeningBank::tampil()->get(),   // kosong = belum ada rekening aktif
         ]);
     }
 

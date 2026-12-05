@@ -152,6 +152,7 @@ class OrderController extends Controller
                 'oi.id_order_item',
                 'oi.id_product',
                 'p.nama_produk',
+                'p.foto_produk',
                 'oi.jumlah',
                 'oi.harga_satuan'
             )

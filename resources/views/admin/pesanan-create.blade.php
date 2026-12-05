@@ -9,7 +9,17 @@
 
     // Satu form untuk Pesanan Baru dan Edit Pesanan ($order terisi = mode edit)
     $edit = isset($order);
-    $mode = old('mode_pelanggan', $edit ? ($order->id_user ? 'ada' : 'tanpa') : request('mode', 'ada'));
+    $mode = $edit ? 'edit' : old('mode_pelanggan', request('mode', 'ada'));
+    if (! in_array($mode, ['ada', 'baru', 'edit'], true)) { $mode = 'ada'; }
+
+    // Mode edit: data pelanggan dari pesanan ini langsung terisi dan bisa diubah
+    $pelangganOrder = $edit ? $order->user : null;
+    $nilaiPelanggan = [
+        'pelanggan_nama'    => $pelangganOrder?->nama,
+        'pelanggan_email'   => $pelangganOrder?->email,
+        'pelanggan_telepon' => $pelangganOrder?->nmr_telepon,
+        'pelanggan_alamat'  => $pelangganOrder && $pelangganOrder->alamat !== '-' ? $pelangganOrder->alamat : null,
+    ];
     $itemsLama = old('items', $edit
         ? $order->items->map(fn ($it) => ['id_product' => $it->id_product, 'jumlah' => $it->jumlah])->values()->all()
         : [['id_product' => '', 'jumlah' => 1]]);
@@ -28,7 +38,6 @@
         ['pelanggan_email', 'Email (Gmail)', 'email', 'contoh@gmail.com'],
         ['pelanggan_telepon', 'No. HP', 'text', 'Contoh: 081234567890'],
         ['pelanggan_alamat', 'Alamat (opsional)', 'text', 'Alamat lengkap'],
-        ['pelanggan_password', 'Password (opsional)', 'password', 'Kosongkan agar dibuat otomatis'],
     ];
 @endphp
 
@@ -48,14 +57,19 @@
         <div id="blokPelanggan" class="rounded-2xl border border-pinkline p-4">
             <p class="mb-2 text-sm font-medium text-maroon">Pelanggan</p>
 
+            @if ($edit)
+                <input type="hidden" name="mode_pelanggan" value="edit">
+            @else
             <div class="mb-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                @foreach (['ada' => 'Pilih pelanggan', 'baru' => 'Tambah pelanggan baru + pesanan', 'tanpa' => 'Tanpa data pelanggan'] as $nilaiMode => $teks)
+                @foreach (['ada' => 'Pilih pelanggan', 'baru' => 'Tambah pelanggan baru + pesanan'] as $nilaiMode => $teks)
                     <label class="flex items-center gap-2">
                         <input type="radio" name="mode_pelanggan" value="{{ $nilaiMode }}" @checked($mode === $nilaiMode) class="accent-maroon"> {{ $teks }}
                     </label>
                 @endforeach
             </div>
+            @endif
 
+            @unless ($edit)
             <div data-mode="ada">
                 <select name="id_user" class="{{ $input }}">
                     <option value="">-- Pilih pelanggan --</option>
@@ -67,17 +81,20 @@
                 </select>
                 @error('id_user') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
             </div>
+            @endunless
 
-            <div data-mode="baru" class="grid gap-3 sm:grid-cols-2">
+            <div data-mode="{{ $edit ? 'edit' : 'baru' }}" class="grid gap-3 sm:grid-cols-2">
                 @foreach ($dataBaru as [$nama, $teks, $tipe, $placeholder])
                     <div class="{{ $nama === 'pelanggan_alamat' ? 'sm:col-span-2' : '' }}">
                         <label for="{{ $nama }}" class="mb-1 block text-xs text-neutral-600">{{ $teks }}</label>
-                        <input id="{{ $nama }}" type="{{ $tipe }}" name="{{ $nama }}" value="{{ $tipe === 'password' ? '' : old($nama) }}"
+                        <input id="{{ $nama }}" type="{{ $tipe }}" name="{{ $nama }}" value="{{ old($nama, $nilaiPelanggan[$nama] ?? '') }}"
                                placeholder="{{ $placeholder }}" class="{{ $input }}">
                         @error($nama) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                     </div>
                 @endforeach
-                <p class="text-[11px] text-neutral-500 sm:col-span-2">Pelanggan baru otomatis masuk ke daftar Pelanggan dengan kategori Baru.</p>
+                <p class="text-[11px] text-neutral-500 sm:col-span-2">
+                    {{ $edit ? 'Perubahan data pelanggan ini juga memperbarui data di daftar Pelanggan.' : 'Pelanggan baru otomatis masuk ke daftar Pelanggan dengan kategori Baru.' }}
+                </p>
             </div>
         </div>
 
@@ -176,7 +193,8 @@
         let nomor = daftar.querySelectorAll('.baris-item').length;
 
         function sinkron() {
-            const m = blokPelanggan.querySelector('[name=mode_pelanggan]:checked').value;
+            const r = blokPelanggan.querySelector('input[type=radio][name=mode_pelanggan]:checked');
+            const m = r ? r.value : 'edit';
 
             blokPelanggan.querySelectorAll('[data-mode]').forEach(function (el) {
                 const tampil = el.dataset.mode === m;

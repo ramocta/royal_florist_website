@@ -331,6 +331,9 @@
                         <div class="field-error">{{ $message }}</div>
                     @enderror
 
+                    {{-- Pesan error dari pengecekan di browser (menggantikan alert) --}}
+                    <div class="field-error" id="errFotoJs" style="display:none; margin-bottom:12px;"></div>
+
                     <div class="photo-actions">
                         <button type="submit" class="btn btn-fill">
                             Upload Foto
@@ -341,26 +344,16 @@
                 @if($user->foto_profil)
                     <form action="{{ route('admin.profil.foto.delete') }}"
                           method="POST"
+                          id="formHapusFoto"
                           style="margin-top:10px;">
                         @csrf
                         @method('DELETE')
 
-                        <button type="submit" class="btn btn-line"
-                                onclick="return confirm('Hapus foto profil?')">
+                        <button type="submit" class="btn btn-line">
                             Hapus Foto
                         </button>
                     </form>
                 @endif
-            </div>
-
-            <div class="menu">
-                <button type="button" class="active" data-target="sec-data">
-                    Data Diri Saya
-                </button>
-
-                <button type="button" data-target="sec-pass">
-                    Ubah Kata Sandi
-                </button>
             </div>
 
         </section>
@@ -477,25 +470,33 @@
 
         </div>
     </div>
+
+    {{-- MODAL KONFIRMASI HAPUS FOTO (memakai gaya modal dari layouts/admin) --}}
+    <div class="modal-logout" id="modalHapusFoto" role="dialog" aria-modal="true" aria-labelledby="judulHapusFoto">
+        <div class="modal-box">
+            <div class="modal-ikon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+            </div>
+            <h3 id="judulHapusFoto">Hapus foto profil?</h3>
+            <p>Foto profil akan dihapus dan diganti dengan inisial nama Anda.</p>
+            <div class="modal-aksi">
+                <button type="button" class="btn-batal" id="batalHapusFoto">Batal</button>
+                <button type="button" class="btn-keluar" id="yaHapusFoto">Ya, hapus</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
-document.querySelectorAll('.profil-page .menu button').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.profil-page .menu button')
-            .forEach(item => item.classList.remove('active'));
-
-        btn.classList.add('active');
-
-        document.getElementById(btn.dataset.target)
-            .scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-});
-</script>
-
-<script>
+// Pengecekan foto di browser. Pesan tampil di bawah input, bukan lewat alert().
 document.addEventListener('DOMContentLoaded', function () {
     const inputFoto = document.getElementById('foto_profil');
+    const pesan = document.getElementById('errFotoJs');
 
     if (!inputFoto) {
         return;
@@ -503,7 +504,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const formFoto = inputFoto.closest('form');
 
+    function tampilkanError(teks) {
+        pesan.textContent = teks;
+        pesan.style.display = 'block';
+    }
+
+    function sembunyikanError() {
+        pesan.textContent = '';
+        pesan.style.display = 'none';
+    }
+
+    inputFoto.addEventListener('change', sembunyikanError);
+
     formFoto.addEventListener('submit', function (event) {
+        sembunyikanError();
+
         const file = inputFoto.files[0];
 
         if (!file) {
@@ -518,17 +533,51 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
 
         if (file.size > maxSize) {
-            alert('Ukuran foto maksimal 2 MB. Silakan pilih foto yang lebih kecil.');
+            tampilkanError('Ukuran foto maksimal 2 MB. Silakan pilih foto yang lebih kecil.');
             event.preventDefault();
             inputFoto.value = '';
             return;
         }
 
         if (!allowedTypes.includes(file.type)) {
-            alert('Format foto tidak sesuai. Gunakan JPG, JPEG, PNG, atau WEBP.');
+            tampilkanError('Format foto tidak sesuai. Gunakan JPG, JPEG, PNG, atau WEBP.');
             event.preventDefault();
             inputFoto.value = '';
         }
+    });
+});
+</script>
+
+<script>
+// Modal konfirmasi hapus foto (pengganti confirm() bawaan browser)
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('formHapusFoto');
+    const modal = document.getElementById('modalHapusFoto');
+
+    if (!form || !modal) {
+        return;
+    }
+
+    function buka()  { modal.classList.add('tampil'); }
+    function tutup() { modal.classList.remove('tampil'); }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        buka();
+    });
+
+    document.getElementById('batalHapusFoto').addEventListener('click', tutup);
+
+    document.getElementById('yaHapusFoto').addEventListener('click', function () {
+        form.submit();
+    });
+
+    modal.addEventListener('click', function (e) {
+        if (e.target === modal) tutup();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') tutup();
     });
 });
 </script>

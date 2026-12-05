@@ -501,9 +501,9 @@
             </ul>
 
             <!-- Tombol Keluar Akun (Logout) -->
-            <form action="{{ route('logout') }}" method="POST">
+            <form id="logoutForm" action="{{ route('logout') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn-logout">
+                <button type="button" class="btn-logout" onclick="openLogoutModal()">
                     <i class="bi bi-box-arrow-right"></i> Keluar Akun
                 </button>
             </form>
@@ -636,7 +636,7 @@
                 </a>
                 <span>|</span>
                 <form action="{{ route('pelanggan.alamat-pengiriman.destroy', $alamat->getKey()) }}" method="POST"
-                      onsubmit="return confirm('Hapus alamat ini?')" style="display:inline;">
+                      onsubmit="return confirm('Apakah Anda akan menghapus alamat ini?')" style="display:inline;">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="text-delete"
@@ -728,7 +728,7 @@
             {{-- Hapus foto: hanya muncul kalau sudah punya foto --}}
             @if($user->foto_profil)
                 <form action="{{ route('pelanggan.profile.deletePhoto') }}" method="POST"
-                      onsubmit="return confirm('Hapus foto profil Anda?')">
+                      onsubmit="return confirm('Apakah Anda akan menghapus foto profil?')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn-modal-delete">Hapus Foto</button>
@@ -791,6 +791,27 @@
     </div>
 </div>
 
+{{-- ================= MODAL KONFIRMASI LOGOUT ================= --}}
+<div class="rf-modal-overlay" id="logoutModal" onclick="if(event.target === this) closeLogoutModal()">
+    <div class="rf-modal" style="max-width: 380px;" role="dialog" aria-modal="true" aria-labelledby="logoutModalTitle">
+        <button type="button" class="rf-modal-close" onclick="closeLogoutModal()" aria-label="Tutup">&times;</button>
+
+        <h5 class="rf-modal-title" id="logoutModalTitle" style="margin-bottom: 10px;">Keluar dari Akun?</h5>
+        <p class="text-muted small" style="margin-bottom: 22px;">
+            Apakah Anda yakin ingin keluar dari akun ini?
+        </p>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-modal-delete" onclick="submitLogoutForm()">
+                Ya, Keluar Akun
+            </button>
+            <button type="button" class="btn-modal-edit" onclick="closeLogoutModal()">
+                Batal
+            </button>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('scripts')
@@ -814,8 +835,24 @@ function closeAvatarModal() {
     document.getElementById('avatarModal').classList.remove('open');
 }
 
+function openLogoutModal() {
+    document.getElementById('logoutModal').classList.add('open');
+}
+
+function closeLogoutModal() {
+    document.getElementById('logoutModal').classList.remove('open');
+}
+
+function submitLogoutForm() {
+    document.getElementById('logoutForm').submit();
+}
+
 document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeAvatarModal();
+    if (e.key === 'Escape') {
+        closeAvatarModal();
+        closeLogoutModal();
+        closeAlamatModal();
+    }
 });
 
 document.getElementById('avatarFileInput').addEventListener('change', function () {
@@ -855,6 +892,29 @@ document.addEventListener('DOMContentLoaded', function () {
         switchToEditMode(); // validasi biodata gagal: buka lagi form edit
     @endif
 });
+
+// Popup konfirmasi hapus (pengganti kotak bawaan browser)
+document.addEventListener('submit', function (e) {
+    const form = e.target;
+    const cocok = (form.getAttribute('onsubmit') || '').match(/confirm\('(.*)'\)/);
+    if (!cocok) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const m = document.createElement('div');
+    m.className = 'rf-modal-overlay open';
+    m.innerHTML = '<div class="rf-modal" role="dialog" aria-modal="true"><h5 class="rf-modal-title"></h5><div class="modal-actions"><button type="button" class="btn-modal-edit">Batal</button><button type="button" class="btn-modal-delete">Ya, hapus</button></div></div>';
+    m.querySelector('h5').textContent = cocok[1];
+
+    const tutup = () => { document.removeEventListener('keydown', esc); m.remove(); };
+    const esc = ev => { if (ev.key === 'Escape') tutup(); };
+    m.querySelector('.btn-modal-edit').onclick = tutup;
+    m.querySelector('.btn-modal-delete').onclick = () => form.submit();
+    m.onclick = ev => { if (ev.target === m) tutup(); };
+    document.addEventListener('keydown', esc);
+    document.body.appendChild(m);
+    m.querySelector('.btn-modal-edit').focus();
+}, true);
 
 const alamatUpdateUrl = @json(route('pelanggan.alamat-pengiriman.update', ['id' => '__ID__']));
 const alamatStoreUrl  = @json(route('pelanggan.alamat-pengiriman.store'));

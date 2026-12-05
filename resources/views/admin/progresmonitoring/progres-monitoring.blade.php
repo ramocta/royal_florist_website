@@ -350,6 +350,7 @@
     width: 100%;
     max-width: 450px;
 }
+.rf-summary-grid .rf-card-summary { background:#FAE6EB; border:1px solid #F3CCD6; border-left:4px solid #7B1830; border-radius:16px; } .rf-summary-grid .rf-icon-box-rounded { background:#7B1830; } .rf-summary-grid .rf-card-title, .rf-summary-grid .rf-card-number { color:#7B1830; }
 </style>
 @endsection
 
@@ -547,7 +548,7 @@
                     <tr>
                         <td>{{ $orders->firstItem() + $index }}</td>
                         <td><strong>{{ $order->no_invoice }}</strong></td>
-                        <td>{{ $order->user?->name ?? 'Guest' }}</td>
+                        <td>{{ $order->user?->nama }}</td>
                         <td>{{ $order->dibuat_pada ? $order->dibuat_pada->format('d M Y H:i') : '-' }}</td>
                         <td>Rp {{ number_format($order->total_harga, 0, ',', '.') }}</td>
                         <td>

@@ -260,9 +260,26 @@
             `<button data-page="${pg.current_page + 1}" ${pg.current_page === pg.last_page ? 'disabled' : ''} aria-label="Berikutnya">›</button>`;
     }
 
+    function tanyaHapus(pesan) {
+        return new Promise(selesai => {
+            const m = document.createElement('div');
+            m.className = 'modal-logout tampil';
+            m.innerHTML = '<div class="modal-box" role="dialog" aria-modal="true"><h3>Apakah Anda akan menghapus?</h3><p></p><div class="modal-aksi"><button type="button" class="btn-batal">Batal</button><button type="button" class="btn-keluar">Ya, hapus</button></div></div>';
+            m.querySelector('p').textContent = pesan;
+            const tutup = hasil => { document.removeEventListener('keydown', esc); m.remove(); selesai(hasil); };
+            const esc = e => { if (e.key === 'Escape') tutup(false); };
+            m.querySelector('.btn-batal').onclick = () => tutup(false);
+            m.querySelector('.btn-keluar').onclick = () => tutup(true);
+            m.onclick = e => { if (e.target === m) tutup(false); };
+            document.addEventListener('keydown', esc);
+            document.body.appendChild(m);
+            m.querySelector('.btn-batal').focus();
+        });
+    }
+
     $('#rows').addEventListener('click', async e => {
         const b = e.target.closest('[data-del]');
-        if (!b || !confirm(`Hapus produk "${b.dataset.name}"? Tindakan ini tidak bisa dibatalkan.`)) return;
+        if (!b || !await tanyaHapus(`Hapus produk "${b.dataset.name}"? Tindakan ini tidak bisa dibatalkan.`)) return;
         try {
             const res = await fetch(`${URL_BASE}/${b.dataset.del}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': CSRF } });
             const j = await res.json();

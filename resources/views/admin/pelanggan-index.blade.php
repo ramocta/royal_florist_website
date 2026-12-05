@@ -24,34 +24,34 @@
         </div>
     </section>
 
+    {{-- Kartu ringkasan: gaya sama dengan Laporan Penjualan --}}
     <section class="grid gap-4 sm:grid-cols-3">
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon bg-white p-4">
-            <span class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-white" style="background:#7B1830">
                 <x-icon name="users" size="h-4 w-4" />
             </span>
-            <p class="text-xs text-neutral-600">Total Pelanggan</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($total, 0, ',', '.') }}</p>
+            <p class="text-xs font-semibold text-maroon">Total Pelanggan</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($total, 0, ',', '.') }}</p>
             <p class="mt-1 text-[11px] text-neutral-600">Terdaftar di sistem</p>
         </div>
 
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-amber-500 bg-white p-4">
-            <span class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-white" style="background:#7B1830">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linejoin="round" d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg>
             </span>
-            <p class="text-xs text-neutral-600">Pelanggan Lama</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($lama, 0, ',', '.') }}</p>
-            <p class="mt-1 text-[11px] text-amber-700">Terdaftar lebih dari 30 hari</p>
+            <p class="text-xs font-semibold text-maroon">Pelanggan Lama</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($lama, 0, ',', '.') }}</p>
+            <p class="mt-1 text-[11px] text-neutral-600">Terdaftar lebih dari 30 hari</p>
         </div>
 
-        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon bg-white p-4">
-            <span class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-pinksoft text-maroon">
+        <div class="relative rounded-2xl border border-l-4 border-pinkline border-l-maroon p-4" style="background:#FAE6EB">
+            <span class="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-white" style="background:#7B1830">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M15 19v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9 10a3 3 0 100-6 3 3 0 000 6zM19 8v6M16 11h6"/></svg>
             </span>
-            <p class="text-xs text-neutral-600">Pelanggan Baru</p>
-            <p class="mt-1.5 text-2xl font-bold text-neutral-900">{{ number_format($baru, 0, ',', '.') }}</p>
+            <p class="text-xs font-semibold text-maroon">Pelanggan Baru</p>
+            <p class="mt-1.5 text-2xl font-bold text-maroon">{{ number_format($baru, 0, ',', '.') }}</p>
             <p class="mt-1 text-[11px] text-neutral-600">Terdaftar dalam 30 hari terakhir</p>
         </div>
-
     </section>
 
     <section class="rounded-2xl border border-pinkline bg-white p-6">

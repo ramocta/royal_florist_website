@@ -104,11 +104,6 @@
                     <p>Data penjualan selama 7 hari terakhir</p>
                 </div>
             </div>
-            <div class="date-chip">
-                {!! $ikon('calendar', 17) !!}
-                {{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }}
-                {!! $ikon('chevron', 15) !!}
-            </div>
         </div>
         <div class="chart-wrap">
             <canvas id="salesChart"></canvas>

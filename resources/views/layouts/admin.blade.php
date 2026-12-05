@@ -33,6 +33,13 @@
     ];
 
     $namaAdmin = auth()->user()?->nama ?? 'Admin';
+
+    // Tanggal terpilih: dari URL (?tanggal=YYYY-MM-DD), kalau tidak valid pakai hari ini
+    $input = request()->query('tanggal');
+    $valid = is_string($input)
+        && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $input, $m)
+        && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    $tanggalDipilih = $valid ? $input : now()->toDateString();
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -99,9 +106,11 @@
             color: var(--maroon);
         }
 
-        .brand svg.logo {
+        .brand svg.logo,
+        .brand img.logo {
             width: 44px;
             height: 44px;
+            object-fit: contain;
         }
 
         .brand-teks .nama {
@@ -457,6 +466,92 @@
             display: none;
         }
 
+        /* ---------- Modal konfirmasi logout ---------- */
+        .modal-logout {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(43, 12, 20, .5);
+        }
+
+        .modal-logout.tampil {
+            display: flex;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 380px;
+            background: #fff;
+            border: 1px solid var(--pink-garis);
+            border-radius: 16px;
+            padding: 26px 24px 20px;
+            text-align: center;
+            box-shadow: 0 12px 32px rgba(123, 24, 48, .25);
+        }
+
+        .modal-box .modal-ikon {
+            width: 54px;
+            height: 54px;
+            margin: 0 auto 14px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--pink-kartu);
+            color: var(--maroon);
+        }
+
+        .modal-box h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--maroon);
+        }
+
+        .modal-box p {
+            margin-top: 6px;
+            font-size: 13px;
+            color: var(--abu);
+        }
+
+        .modal-aksi {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-aksi button {
+            flex: 1;
+            padding: 10px 0;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .btn-batal {
+            background: #fff;
+            color: var(--maroon);
+            border: 1px solid var(--pink-garis);
+        }
+
+        .btn-batal:hover {
+            background: var(--pink-bg);
+        }
+
+        .btn-keluar {
+            background: var(--maroon);
+            color: #fff;
+            border: 1px solid var(--maroon);
+        }
+
+        .btn-keluar:hover {
+            background: #5f1224;
+        }
+
         /* ---------- Responsif (tablet & HP) ---------- */
         @media screen and (max-width: 900px) {
             body.menu-open {
@@ -526,7 +621,8 @@
                 font-size: 24px;
             }
 
-            .brand svg.logo {
+            .brand svg.logo,
+            .brand img.logo {
                 width: 34px;
                 height: 34px;
             }
@@ -617,14 +713,7 @@
         </button>
 
         <a href="{{ Route::has('admin.dashboard') ? route('admin.dashboard') : '#' }}" class="brand">
-            <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M24 8c-5 0-9 3.5-9 8 0 3.5 2.3 6 5 7.2M24 8c5 0 9 3.5 9 8 0 3.5-2.3 6-5 7.2"/>
-                <path d="M24 8c-2.2 2.5-2.2 6 0 9 2.2-3 2.2-6.5 0-9z"/>
-                <path d="M20 23.2c1.2.5 2.5.8 4 .8s2.8-.3 4-.8"/>
-                <path d="M24 24v18"/>
-                <path d="M24 34c-4.5-.5-7.5-3-8.5-6.5 4 0 7.5 2 8.5 6.5z"/>
-                <path d="M24 38c4-.5 7-2.8 8-6-3.8 0-7 1.8-8 6z"/>
-            </svg>
+            <img src="{{ asset('images/logo.png') }}" alt="Royal Florist" class="logo">
 
             <div class="brand-teks">
                 <div class="nama">Royal Florist</div>
@@ -633,15 +722,11 @@
         </a>
 
         <div class="top-kanan">
-            {{-- Chip tanggal --}}
-            @hasSection('top-tanggal')
-                @yield('top-tanggal')
-            @else
-                <div class="date-pill">
-                    {!! $ikon('calendar', 18) !!}
-                    <span>{{ now()->startOfWeek()->translatedFormat('d') }} - {{ now()->endOfWeek()->translatedFormat('d F Y') }}</span>
-                </div>
-            @endif
+            {{-- Chip tanggal: sama di semua halaman admin --}}
+            <div class="date-pill">
+                {!! $ikon('calendar', 18) !!}
+                <input type="date" id="tanggalGlobal" value="{{ $tanggalDipilih }}" aria-label="Pilih tanggal">
+            </div>
 
             {{-- Lonceng notifikasi: klik untuk membuka popup. Datanya ($notifikasi) dikirim oleh View composer di AppServiceProvider --}}
             @php $notif = $notifikasi ?? ['total' => 0, 'items' => []]; @endphp
@@ -696,7 +781,7 @@
                     </a>
 
                     @if (Route::has('logout'))
-                        <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin keluar?');">
+                        <form method="POST" action="{{ route('logout') }}" id="formLogout">
                             @csrf
                             <button type="submit">
                                 {!! $ikon('logout', 17) !!} Logout
@@ -715,7 +800,7 @@
         <ul class="sidebar-menu">
             @foreach ($menu as [$label, $ikonMenu, $rute, $pola])
                 <li @class(['active' => request()->routeIs($pola)])>
-                    <a href="{{ Route::has($rute) ? route($rute) : '#' }}">
+                    <a href="{{ Route::has($rute) ? route($rute, $valid ? ['tanggal' => $tanggalDipilih] : []) : '#' }}">
                         {!! $ikon($ikonMenu, 20) !!}
                         <span>{{ $label }}</span>
                     </a>
@@ -768,6 +853,19 @@
             <span class="motto">Bunga untuk setiap cerita ♡</span>
         </footer>
     </main>
+
+    <!-- MODAL KONFIRMASI LOGOUT -->
+    <div class="modal-logout" id="modalLogout" role="dialog" aria-modal="true" aria-labelledby="judulLogout">
+        <div class="modal-box">
+            <div class="modal-ikon">{!! $ikon('logout', 24) !!}</div>
+            <h3 id="judulLogout">Apakah Anda ingin keluar?</h3>
+            <p>Anda perlu login kembali untuk mengakses panel admin.</p>
+            <div class="modal-aksi">
+                <button type="button" class="btn-batal" id="batalLogout">Batal</button>
+                <button type="button" class="btn-keluar" id="yaLogout">Ya, keluar</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         // Buka/tutup menu samping di layar kecil
@@ -828,6 +926,84 @@
                     if (m.open) tutupSemua(m);
                 });
             });
+        })();
+    </script>
+
+    <script>
+        // Modal konfirmasi logout (pengganti confirm() bawaan browser)
+        (function () {
+            var form = document.getElementById('formLogout');
+            var modal = document.getElementById('modalLogout');
+            if (!form || !modal) return;
+
+            function buka()  { modal.classList.add('tampil'); }
+            function tutup() { modal.classList.remove('tampil'); }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();   // tahan dulu, tampilkan modal
+                buka();
+            });
+
+            document.getElementById('batalLogout').addEventListener('click', tutup);
+
+            document.getElementById('yaLogout').addEventListener('click', function () {
+                form.submit();        // submit() langsung tidak memicu event submit lagi
+            });
+
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) tutup();   // klik area gelap = batal
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') tutup();
+            });
+        })();
+    </script>
+
+    <script>
+        document.getElementById('tanggalGlobal').addEventListener('change', function () {
+            if (!this.value) return;
+            var url = new URL(window.location.href);
+            url.searchParams.set('tanggal', this.value);
+            url.searchParams.delete('page');
+            window.location.href = url.toString();
+        });
+    </script>
+
+    <div class="modal-logout" id="modalHapus" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <h3>Apakah Anda akan menghapus?</h3>
+            <p id="pesanHapus"></p>
+            <div class="modal-aksi">
+                <button type="button" class="btn-batal" id="batalHapus">Batal</button>
+                <button type="button" class="btn-keluar" id="yaHapus">Ya, hapus</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var modal = document.getElementById('modalHapus');
+            var formAktif = null;
+            function tutup() { modal.classList.remove('tampil'); formAktif = null; }
+
+            document.addEventListener('submit', function (e) {
+                var asli = e.target.getAttribute('onsubmit') || '';
+                var cocok = asli.match(/confirm\(\s*(['"])([\s\S]*)\1\s*\)/);
+                if (!cocok) return;
+                e.preventDefault();
+                e.stopPropagation();
+                formAktif = e.target;
+                document.getElementById('pesanHapus').textContent = cocok[2].replace(/\\(.)/g, '$1');
+                modal.classList.add('tampil');
+                document.getElementById('batalHapus').focus();
+            }, true);
+
+            document.getElementById('batalHapus').addEventListener('click', tutup);
+            document.getElementById('yaHapus').addEventListener('click', function () {
+                if (formAktif) formAktif.submit();
+            });
+            modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
         })();
     </script>
 

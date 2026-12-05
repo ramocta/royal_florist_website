@@ -61,6 +61,32 @@ class PelangganController extends Controller
         ]);
     }
 
+    // ===== BARU: edit & update =====
+    public function edit(User $pelanggan)
+    {
+        abort_unless($pelanggan->role === 'pelanggan', 404);
+
+        return view('admin.pelanggan-edit', compact('pelanggan'));
+    }
+
+    public function update(Request $request, User $pelanggan)
+    {
+        abort_unless($pelanggan->role === 'pelanggan', 404);
+
+        $data = $request->validate([
+            'nama'        => 'required|string|max:255',
+            'email'       => 'required|email|max:255|unique:users,email,' . $pelanggan->id_user . ',id_user',
+            'nmr_telepon' => 'required|string|max:20',
+            'alamat'      => 'nullable|string|max:500',
+        ]);
+
+        $pelanggan->update($data);
+
+        return redirect()->route('admin.pelanggan.show', $pelanggan)
+            ->with('success', 'Data pelanggan berhasil diperbarui.');
+    }
+    // ===== akhir bagian baru =====
+
     public function destroy(User $pelanggan)
     {
         abort_unless($pelanggan->role === 'pelanggan', 404);

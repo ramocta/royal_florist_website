@@ -5,7 +5,6 @@
 
     // Metode bayar sudah dipilih pelanggan di halaman checkout; halaman ini hanya menampilkan cara bayarnya
     $transfer = $metode === 'transfer_bank';
-    $adaAtasNama = $bank && $bank['atas_nama'] !== '';
 @endphp
 @extends('layouts.pelanggan')
 
@@ -42,6 +41,7 @@
     .rek-box { display:grid; gap:2px; padding:16px 18px; border:2px solid var(--maroon); border-radius:18px; background:#fff; }
     .rek-box small { margin-top:10px; font-size:11px; color:var(--muted); }
     .rek-box small:first-child { margin-top:0; }
+    .rek-box + .rek-box { margin-top:12px; }
     .rek-bank, .rek-an { font-size:15px; color:var(--ink); }
     .rek-no { display:flex; align-items:center; justify-content:space-between; gap:10px; }
     .rek-no span { font-size:24px; font-weight:700; letter-spacing:.06em; color:var(--maroon); font-variant-numeric:tabular-nums; word-break:break-all; }
@@ -111,22 +111,30 @@
                         <strong>{{ $namaToko }}</strong>
                     </div>
 
-                    @if ($bank)
-                        <div class="rek-box">
-                            <small>Bank Tujuan</small>
-                            <b class="rek-bank">{{ $bank['nama'] }}</b>
+                    @if ($daftarRekening->isNotEmpty())
+                        @if ($daftarRekening->count() > 1)
+                            <p class="scan" style="margin-bottom:10px;">Pilih salah satu rekening di bawah ini.</p>
+                        @endif
 
-                            <small>Nomor Rekening</small>
-                            <div class="rek-no">
-                                <span id="noRek" data-nomor="{{ preg_replace('/\D/', '', $bank['rekening']) }}">{{ $bank['rekening'] }}</span>
-                                <button type="button" id="salinRek">Salin</button>
+                        {{-- Satu kotak per rekening aktif. Pelanggan bebas memilih salah satunya. --}}
+                        @foreach ($daftarRekening as $rek)
+                            <div class="rek-box">
+                                <small>Bank Tujuan</small>
+                                <b class="rek-bank">{{ $rek->nama_bank }}</b>
+
+                                <small>Nomor Rekening</small>
+                                <div class="rek-no">
+                                    <span>{{ $rek->nomor_rekening }}</span>
+                                    {{-- Nomor disimpan di tombolnya sendiri (data-nomor), hanya angka, supaya tiap tombol menyalin rekeningnya masing-masing --}}
+                                    <button type="button" class="salin-rek" data-nomor="{{ preg_replace('/\D/', '', $rek->nomor_rekening) }}">Salin</button>
+                                </div>
+
+                                @if ($rek->atas_nama)
+                                    <small>Atas Nama</small>
+                                    <b class="rek-an">{{ $rek->atas_nama }}</b>
+                                @endif
                             </div>
-
-                            @if ($adaAtasNama)
-                                <small>Atas Nama</small>
-                                <b class="rek-an">{{ $bank['atas_nama'] }}</b>
-                            @endif
-                        </div>
+                        @endforeach
                     @else
                         <div class="qr-box">
                             <p class="qr-kosong">Nomor rekening belum diatur oleh toko.<br>Silakan hubungi kami lewat
@@ -164,8 +172,8 @@
                         <h3>Cara Pembayaran Transfer Bank:</h3>
                         <ol>
                             <li>Buka aplikasi mobile banking / internet banking, atau datang ke ATM.</li>
-                            <li>Pilih menu <b>Transfer</b>{{ $bank ? ' ke ' . $bank['nama'] : '' }}, lalu masukkan nomor rekening di atas.</li>
-                            <li>Masukkan nominal sesuai total tagihan{{ $adaAtasNama ? ', dan periksa nama penerima (' . $bank['atas_nama'] . ')' : '' }}.</li>
+                            <li>Pilih menu <b>Transfer</b>, lalu masukkan nomor rekening {{ $daftarRekening->count() > 1 ? 'salah satu rekening' : 'toko' }} di atas.</li>
+                            <li>Masukkan nominal sesuai total tagihan, dan periksa nama penerima sebelum konfirmasi.</li>
                             <li>Simpan struk atau tangkapan layar (screenshot) bukti transfer Anda.</li>
                         </ol>
                     @else
@@ -282,10 +290,10 @@
         });
 
         // ---- Tombol "Salin" nomor rekening (hanya ada di pembayaran transfer bank) ----
-        var tombolSalin = document.getElementById('salinRek');
-        if (tombolSalin) {
+        // querySelectorAll + forEach: bisa ada beberapa rekening, tiap tombol punya nomornya sendiri di data-nomor
+        document.querySelectorAll('.salin-rek').forEach(function (tombolSalin) {
             tombolSalin.addEventListener('click', function () {
-                var nomor = document.getElementById('noRek').dataset.nomor;
+                var nomor = tombolSalin.dataset.nomor;
                 function sudah() {
                     tombolSalin.textContent = 'Tersalin \u2713';
                     setTimeout(function () { tombolSalin.textContent = 'Salin'; }, 2000);
@@ -301,7 +309,7 @@
                     document.body.removeChild(t);
                 }
             });
-        }
+        });
 
         // Cegah kirim ganda kalau tombol ditekan berkali-kali
         document.getElementById('formBukti').addEventListener('submit', function () {

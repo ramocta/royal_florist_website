@@ -8,7 +8,7 @@
     $fields = [
         ['nama', 'Nama Pelanggan', 'text'],
         ['email', 'Email (Gmail)', 'email'],
-        ['kontak', 'No. HP / Kontak', 'text'],
+        ['nmr_telepon', 'No. HP / Kontak', 'text'],
     ];
 @endphp
 
@@ -27,6 +27,11 @@
                 @error($name) <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
             </div>
         @endforeach
+                <div>
+            <label for="alamat" class="mb-1 block text-sm font-medium text-maroon">Alamat</label>
+            <textarea id="alamat" name="alamat" rows="3" class="{{ $input }}">{{ old('alamat', $pelanggan->alamat) }}</textarea>
+            @error('alamat') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+        </div>
 
         <div class="flex gap-2 pt-2">
             <button type="submit" class="rounded-xl bg-maroon px-5 py-2.5 text-sm font-medium text-white hover:opacity-90">Simpan Perubahan</button>
