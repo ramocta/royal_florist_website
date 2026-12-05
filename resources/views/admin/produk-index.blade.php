@@ -322,6 +322,32 @@
         kunci: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     };
 
+    function popupKategori(judul, nilai) {
+        return new Promise(selesai => {
+            const isian = nilai !== undefined;
+            const d = document.createElement('dialog');
+            d.style.cssText = 'margin:auto; width:min(380px,92vw); padding:24px; border:1px solid #F3CCD6; border-radius:16px; background:#fff; text-align:center;';
+            d.innerHTML = '<form method="dialog"><h3 style="margin:0; font-size:17px; font-weight:600; color:#7B1830;"></h3>'
+                + (isian ? '<input type="text" maxlength="50" style="width:100%; margin-top:16px; padding:10px 12px; border:1px solid #F3CCD6; border-radius:10px; font-size:14px;">' : '')
+                + '<div style="display:flex; gap:10px; margin-top:20px;"><button value="batal" style="flex:1; padding:10px; border:1px solid #F3CCD6; border-radius:10px; background:#fff; color:#7B1830; font-weight:600; cursor:pointer;">Batal</button><button value="ya" style="flex:1; padding:10px; border:0; border-radius:10px; background:#7B1830; color:#fff; font-weight:600; cursor:pointer;"></button></div></form>';
+            d.querySelector('h3').textContent = judul;
+            d.querySelector('[value=ya]').textContent = isian ? 'Simpan' : 'Ya, hapus';
+            const input = d.querySelector('input');
+            if (input) {
+                input.value = nilai;
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); d.close('ya'); } });
+            }
+            d.addEventListener('close', () => {
+                const ya = d.returnValue === 'ya';
+                d.remove();
+                selesai(isian ? (ya ? input.value : null) : ya);
+            });
+            document.body.appendChild(d);
+            d.showModal();
+            if (input) input.select();
+        });
+    }
+
     async function kirimKategori(url, method, body) {
         const res = await fetch(url, {
             method,
@@ -425,10 +451,10 @@
         katErr.hidden = true;
         try {
             if (ubah) {
-                const nama = prompt('Nama kategori baru:', c.nama);
+                const nama = await popupKategori('Nama kategori baru', c.nama);
                 if (nama === null) return;
                 await selesai((await kirimKategori(`${KAT_BASE}/${id}`, 'PUT', { nama })).message);
-            } else if (confirm(`Hapus kategori "${c.nama}"?`)) {
+            } else if (await popupKategori(`Hapus kategori "${c.nama}"?`)) {
                 await selesai((await kirimKategori(`${KAT_BASE}/${id}`, 'DELETE')).message);
             }
         } catch (x) { katErr.textContent = x.message; katErr.hidden = false; $('#katNama').scrollIntoView({ block: 'nearest' }); }
