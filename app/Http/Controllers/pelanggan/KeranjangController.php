@@ -39,8 +39,8 @@ class KeranjangController extends Controller
                 'sub'        => optional($p->subcategory)->subcategory_name,
                 'harga'      => (int) $p->harga,
                 'tersedia'   => $p->status === 'Tersedia', // aktif + stok/tersedia
-                'pakai_stok' => $p->pakai_stok,
-                'stok'       => $p->stok,
+                'pakai_stok' => (bool) $p->pakai_stok,
+                'stok'       => (int) $p->stok,
                 'foto_url'   => $p->foto_url,
             ])
             ->values();

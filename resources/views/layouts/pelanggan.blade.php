@@ -172,14 +172,14 @@
                 el.className = 'fly';
                 el.style.left = (x0 - 32) + 'px';
                 el.style.top = (y0 - 32) + 'px';
-                if (src.tagName === 'IMG') el.style.backgroundImage = url("${src.currentSrc || src.src}");
+                if (src.tagName === 'IMG') el.style.backgroundImage = 'url("' + (src.currentSrc || src.src) + '")';
                 else el.appendChild(src.cloneNode(true));
                 document.body.appendChild(el);
 
                 el.animate([
                     { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-                    { transform: translate(${dx * .5}px, ${dy * .5 - 90}px) scale(.75), opacity: 1, offset: .5 },
-                    { transform: translate(${dx}px, ${dy}px) scale(.2), opacity: .7 }
+                    { transform: 'translate(' + (dx * .5) + 'px, ' + (dy * .5 - 90) + 'px) scale(.75)', opacity: 1, offset: .5 },
+                    { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(.2)', opacity: .7 }
                 ], { duration: 750, easing: 'cubic-bezier(.45, 0, .55, 1)' }).onfinish = () => {
                     el.remove();
                     done();
