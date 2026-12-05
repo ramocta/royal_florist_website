@@ -323,6 +323,8 @@
                         accept="image/jpeg,image/png,image/jpg,image/webp"
                     >
 
+                    <div id="foto-error" style="color:#b3261e; font-size:12px; margin:6px 0;"></div>
+
                     <small style="display:block; color:#6f5a5f; font-size:11px; margin-bottom:12px;">
                         Format: JPG, PNG, WEBP. Maksimal 2 MB
                     </small>

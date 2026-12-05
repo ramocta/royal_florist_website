@@ -72,6 +72,7 @@ class ProfilController extends Controller
                 'foto_profil.image' => 'File yang dipilih harus berupa gambar.',
                 'foto_profil.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
                 'foto_profil.max' => 'Ukuran foto maksimal 2 MB. Silakan pilih foto yang lebih kecil.',
+                'foto_profil.uploaded' => 'Ukuran foto terlalu besar. Maksimal 2 MB.',
             ]
         );
 
