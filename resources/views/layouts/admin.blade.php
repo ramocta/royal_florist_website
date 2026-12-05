@@ -769,7 +769,13 @@
 
             <details class="admin-menu">
                 <summary>
-                    <span class="avatar">{!! $ikon('user', 20) !!}</span>
+                    <span class="avatar" style="overflow:hidden; flex:none;">
+                        @if (auth()->user()?->foto_profil)
+                            <img src="{{ asset('storage/' . auth()->user()->foto_profil) }}" alt="Foto profil" style="width:100%; height:100%; object-fit:cover;">
+                        @else
+                            {!! $ikon('user', 20) !!}
+                        @endif
+                    </span>
                     <span class="nm">{{ $namaAdmin }}</span>
                     {!! $ikon('chevron', 16) !!}
                 </summary>
