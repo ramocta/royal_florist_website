@@ -33,6 +33,15 @@
                     </div>
                 </div>
 
+                <a href="{{ route('admin.pelanggan.edit', $pelanggan) }}"
+                   class="bg-maroon text-white hover:opacity-90"
+                   style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 10px;
+                          font-size: 13px; font-weight: 600; text-decoration: none; margin-bottom: 4px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                    Edit
+                </a>
             </div>
 
             <div class="border-t border-pinkline text-sm" style="display: flex; flex-wrap: wrap; gap: 20px 64px; margin-top: 24px; padding-top: 20px;">

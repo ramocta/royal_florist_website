@@ -190,6 +190,10 @@ Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])
 
         // Riwayat Pesanan
         Route::get('riwayat-pesanan', [RiwayatPesananController::class, 'index'])->name('riwayat');
+        Route::get('riwayat-pesanan/{order}/bukti', [RiwayatPesananController::class, 'bukti'])
+             ->name('riwayat.bukti');
+        Route::post('riwayat-pesanan/{order}/batal', [RiwayatPesananController::class, 'batal'])
+            ->name('riwayat.batal');
 
         // Checkout
         Route::get('checkout', [CheckoutController::class, 'index'])->name('checkout');
