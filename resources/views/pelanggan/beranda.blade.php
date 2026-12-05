@@ -2,18 +2,8 @@
     // Dibaca dari Pengaturan admin; kalau belum pernah disimpan, otomatis pakai nilai bawaan di model Setting
     $s = fn (string $kunci) => \App\Models\Setting::ambil($kunci);
 
-    // Poin keunggulan: tulisan tetap (tidak diedit admin). Ubah teksnya di sini.
-    $keunggulan = [
-        ['bunga', 'Bunga 100% Segar',          'Dijamin langsung dari vendor terbaik'],
-        ['kilat', 'Pengiriman Kilat Hari Ini', 'Area Surabaya & sekitarnya'],
-        ['hadiah', 'Gratis Kartu Ucapan',      'Bisa ditulis disertai pesan custom'],
-    ];
-
     // Ikon kecil (garis, warna mengikuti teks sekitarnya)
     $ikon = [
-        'bunga'  => '<circle cx="12" cy="7" r="3.2"/><circle cx="7" cy="12" r="3.2"/><circle cx="17" cy="12" r="3.2"/><circle cx="12" cy="17" r="3.2"/><circle cx="12" cy="12" r="1.6"/>',
-        'kilat'  => '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
-        'hadiah' => '<rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-3-5 0 .5 1.5 3 1 5 0zM12 8c2-4 6-3 5 0-.5 1.5-3 1-5 0z"/>',
         'pin'    => '<path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
         'telp'   => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
         'surel'  => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -68,13 +58,6 @@
 
     .hero-badge { margin:0; font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#f4b6c6; }
 
-    /* Keunggulan */
-    .fitur-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:22px; }
-    .fitur { display:flex; align-items:center; gap:12px; padding:14px 16px; background:#fff; border-radius:16px; box-shadow:0 6px 18px rgba(83,26,53,.06); }
-    .fitur .ic { flex-shrink:0; width:40px; height:40px; border-radius:50%; background:var(--blush-dk); color:var(--maroon); display:grid; place-items:center; }
-    .fitur b { display:block; font-size:13.5px; color:var(--maroon); }
-    .fitur span { font-size:12px; color:var(--muted); }
-
     /* Kartu kategori & produk */
     .kat-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; }
     .pc-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; }
@@ -117,7 +100,6 @@
         .slide { aspect-ratio:16 / 9; }
         .s-btn { width:34px; height:34px; font-size:18px; }
         .s-btn.prev { left:8px; } .s-btn.next { right:8px; }
-        .fitur-row { grid-template-columns:1fr; }
         .kat-grid { grid-template-columns:1fr; }
         .pc-grid { grid-template-columns:repeat(2, 1fr); gap:12px; }
         .sec-head h2, .row-head h2 { font-size:24px; }
@@ -157,16 +139,6 @@
                 @endforeach
             </div>
         @endif
-    </section>
-
-    {{-- ===== KEUNGGULAN ===== --}}
-    <section class="fitur-row">
-        @foreach ($keunggulan as [$ik, $judul, $teks])
-            <div class="fitur">
-                <span class="ic">{!! $svg($ik, 20) !!}</span>
-                <div><b>{{ $judul }}</b><span>{{ $teks }}</span></div>
-            </div>
-        @endforeach
     </section>
 
     {{-- ===== KATEGORI PRODUK UTAMA (dari tabel categories) ===== --}}
