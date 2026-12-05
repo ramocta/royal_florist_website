@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 class CheckoutController extends Controller
 {
     // Ongkir tetap. Samakan dengan KeranjangController::ONGKIR dan konstanta COURIER di checkout.blade.php.
-    private const ONGKIR = 20000;
+    private const ONGKIR = 0;
 
     private const MAKS_JENIS_PRODUK = 50;   // batas jumlah jenis produk dalam satu pesanan
     private const MAKS_JUMLAH       = 99;   // batas jumlah per produk

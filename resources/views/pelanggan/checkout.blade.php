@@ -228,7 +228,7 @@
 @section('content')
 @php
   // Transfer Bank hanya bisa dipilih kalau admin sudah mengisi rekening toko; selain itu bawaannya QRIS
-  $pilihBayar = (old('metode_pembayaran') === 'transfer_bank' && $transferTersedia) ? 'transfer_bank' : 'QRIS';
+  $pilihBayar = 'QRIS';
 @endphp
 <div class="checkout-content">
 
@@ -389,30 +389,25 @@
       @endif
 
       <section class="card" id="payCard">
-        <h3>💳 Metode Pembayaran</h3>
+        <h3>💳 Ketentuan Pembayaran Pesanan</h3>
 
         {{-- Pesanan dikirim: pelanggan memilih QRIS atau Transfer Bank. Cara bayarnya tampil di halaman berikutnya. --}}
         <div id="payOnline">
           <div class="note">
             <b>Sistem Pengiriman:</b>
-            <span>Bunga akan <b>mulai dirangkai &amp; dikirim</b> setelah Anda membayar &amp; mengunggah bukti pembayaran.</span>
+            <span>Bunga akan <b>mulai dirangkai &amp; dikirim</b> setelah Anda melakukan scan <b>QRIS</b> &amp; mengunggah bukti bayar.</span>
           </div>
 
-          <div class="types">
-            <button type="button" class="type pay-opt {{ $pilihBayar === 'QRIS' ? 'active' : '' }}"
-                    data-pay="QRIS" aria-pressed="{{ $pilihBayar === 'QRIS' ? 'true' : 'false' }}">
-              📱
-              <span class="txt"><b>QRIS</b><small>GoPay, OVO, DANA, ShopeePay, m-banking</small></span>
-              <span class="radio"></span>
-            </button>
-
-            <button type="button" class="type pay-opt {{ $pilihBayar === 'transfer_bank' ? 'active' : '' }}"
-                    data-pay="transfer_bank" aria-pressed="{{ $pilihBayar === 'transfer_bank' ? 'true' : 'false' }}"
-                    @disabled(! $transferTersedia)>
-              🏦
-              <span class="txt"><b>Transfer Bank</b><small>{{ $transferTersedia ? 'Transfer ke rekening toko' : 'Belum tersedia' }}</small></span>
-              <span class="radio"></span>
-            </button>
+          <div class="pay">
+            <span class="ico">&#128241;</span>
+            <div style="flex:1">
+              <h4>Pembayaran QRIS Instan (Upload Bukti)</h4>
+              <div class="meta">
+                <span>Mendukung GoPay, OVO, ShopeePay, Dana, BCA Mobile, Livin, BRImo, dll</span>
+                <b>Bebas Biaya Admin</b>
+              </div>
+              <span style="display:inline-block;margin-top:10px;padding:6px 16px;border-radius:999px;background:#7a1c3a;color:#fff;font-size:12px;font-weight:700;">&#10003; Otomatis Di-Scan Kasir</span>
+            </div>
           </div>
         </div>
 
@@ -447,7 +442,7 @@
 
         <div class="line">
           <span>Biaya Kurir Toko</span>
-          <b id="ship">Rp 20.000</b>
+          <b id="ship">Rp 0</b>
         </div>
 
         <hr>
@@ -474,7 +469,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   const CART_KEY = 'rf_cart';
   // Terisi kalau datang dari tombol "Beli Sekarang" (id_product, jumlah, wrapping). null = checkout dari keranjang.
   const BELI_LANGSUNG = @json($beliLangsung);
-  const COURIER = 20000;
+  const COURIER = 0;
 
   let subtotalProduk = 0;
   let cartItems = {};

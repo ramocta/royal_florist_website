@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 class KeranjangController extends Controller
 {
     // Estimasi ongkir tetap (sesuai desain). Ubah angkanya di sini kalau tarifnya berubah.
-    private const ONGKIR = 20000;
+    private const ONGKIR = 0;
 
     // Halaman keranjang. Isi keranjang disimpan di browser (localStorage 'rf_cart'),
     // jadi halaman ini hanya menyiapkan tampilannya.
