@@ -8,6 +8,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
+     public const STATUS = [
+        'menunggu_pembayaran'   => ['label' => 'Menunggu Pembayaran',   'badge' => 'badge-pending',    'bar' => 'bg-secondary', 'progress' => 20,  'step' => '1/5'],
+        'menunggu_dikonfirmasi' => ['label' => 'Menunggu Konfirmasi',   'badge' => 'badge-konfirmasi', 'bar' => 'bg-info',      'progress' => 40,  'step' => '2/5'],
+        'diproses'              => ['label' => 'Diproses',              'badge' => 'badge-diproses',   'bar' => 'bg-warning',   'progress' => 60,  'step' => '3/5'],
+        'siap_diambil'          => ['label' => 'Siap Diambil',          'badge' => 'badge-siap',       'bar' => 'bg-success',   'progress' => 80,  'step' => '4/5'],
+        'selesai'               => ['label' => 'Selesai',               'badge' => 'badge-selesai',    'bar' => 'bg-maroon',    'progress' => 100, 'step' => '5/5'],
+        'dibatalkan'            => ['label' => 'Dibatalkan',            'badge' => 'badge-batal',      'bar' => 'bg-danger',    'progress' => 0,   'step' => '-'],
+    ];
+    
     protected $primaryKey = 'id_order';
 
     const CREATED_AT = 'dibuat_pada';

@@ -2,29 +2,22 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Models\Order;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateOrderStatusRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return true;
+        return true; // sesuaikan dengan pengecekan admin Anda
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            'status_pesanan' => 'required|string|in:pending,diproses,dikirim,selesai,batal',
-            'catatan' => 'nullable|string|max:255',
+            'status_pesanan' => ['required', Rule::in(array_keys(Order::STATUS))],
+            'catatan'        => ['nullable', 'string', 'max:255'],
         ];
     }
 }

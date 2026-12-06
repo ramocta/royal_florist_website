@@ -23,7 +23,7 @@ class StockController extends Controller
         $stokKategori = $this->stockManagementService->getCategoryBreakdown();
         $mutasiHariIni = $this->stockManagementService->getTodayMutations();
         $productsList = $this->stockManagementService->getFilteredProducts($request);
-        $kategoriList = Category::select('id_ctg', 'category_name')->get();
+        $kategoriList = Category::select('id_ctg', 'category_name')->where('pakai_stok', true)->get();
 
         return view(
             'admin.stock.stock-management',
