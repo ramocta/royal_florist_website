@@ -10,15 +10,30 @@ class StockManagementService
 {
     public function getSummaryCards(): array
     {
-        $total_stok = Product::where('is_active', true)->count();
+        $total_stok = Product::with('category', 'subcategory')
+            ->whereHas('category', function ($q) {
+                $q->where('pakai_stok', true);
+            })->count();
 
-        $stok_aman = Product::where('is_active', true)->where('stok', '>', 10)->count();
+        $stok_aman = Product::with('category', 'subcategory')
+            ->whereHas('category', function ($q) {
+                $q->where('pakai_stok', true);
+            })
+            ->where('stok', '>', 10)->count();
 
-        $stok_menipis = Product::where('is_active', true)->whereBetween('stok', [1, 10])->count();
+        $stok_menipis = Product::with('category', 'subcategory')
+            ->whereHas('category', function ($q) {
+                $q->where('pakai_stok', true);
+            })
+            ->whereBetween('stok', [1, 10])->count();
 
-        $stok_kritis = Product::where('is_active', true)->where(function ($q) {
-            $q->where('stok', '<=', 0)->orWhere('tersedia', false);
-        })->count();
+        $stok_kritis = Product::with('category', 'subcategory')
+            ->whereHas('category', function ($q) {
+                $q->where('pakai_stok', true);
+            })
+            ->where(function ($q) {
+                $q->where('stok', '<=', 0)->orWhere('tersedia', false);
+            })->count();
 
         return [
             'total_stok' => ['nilai' => $total_stok, 'trend' => '+0% dari minggu sebelumnya', 'kelas' => 'naik'],
@@ -31,7 +46,7 @@ class StockManagementService
     public function getCategoryBreakdown(): array
     {
         return Category::withSum(['products as total_stok' => function ($query) {
-            $query->where('is_active', true);
+            $query->where('pakai_stok', true);
         }], 'stok')
             ->get()
             ->map(function ($category) {
@@ -47,14 +62,16 @@ class StockManagementService
         return [
             'masuk'       => 0,
             'keluar'      => 0,
-            'penyesuaian' => 0,
             'top_keluar'  => null,
         ];
     }
 
     public function getFilteredProducts($request)
     {
-        $query = Product::with(['category', 'subcategory']);
+        $query = Product::with('category', 'subcategory')
+            ->whereHas('category', function ($q) {
+                $q->where('pakai_stok', true);
+            });
 
         if ($request->filled('q')) {
             $keyword = ltrim($request->q, '#PRD-');

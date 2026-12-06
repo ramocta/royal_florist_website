@@ -406,12 +406,9 @@
         <div class="card">
             <div class="card-head">
                 <div class="card-icon">{!! \App\Support\Ikon::svg('box', 20) !!}</div>
-                <div class="card-title">Total Stok Produk</div>
+                <div class="card-title">Total Produk</div>
             </div>
             <div class="card-value">{{ $summaryCards['total_stok']['nilai'] }}</div>
-            <div class="card-trend text-green-600">
-                <span>{{ $summaryCards['total_stok']['trend'] }}</span>
-            </div>
         </div>
 
         {{-- Card Stok Aman --}}
@@ -421,9 +418,6 @@
                 <div class="card-title">Stok Aman</div>
             </div>
             <div class="card-value">{{ $summaryCards['stok_aman']['nilai'] }}</div>
-            <div class="card-trend text-green-600">
-                <span>{{ $summaryCards['stok_aman']['trend'] }}</span>
-            </div>
         </div>
 
         {{-- Card Stok Menipis --}}
@@ -433,82 +427,17 @@
                 <div class="card-title">Stok Menipis</div>
             </div>
             <div class="card-value">{{ $summaryCards['stok_menipis']['nilai'] }}</div>
-            <div class="card-trend text-amber-600">
-                <span>{{ $summaryCards['stok_menipis']['trend'] }}</span>
-            </div>
         </div>
 
         {{-- Card Stok Kritis --}}
         <div class="card">
             <div class="card-head">
                 <div class="card-icon">{!! \App\Support\Ikon::svg('info', 20) !!}</div>
-                <div class="card-title">Stok Kritis</div>
+                <div class="card-title">Stok Habis</div>
             </div>
             <div class="card-value">{{ $summaryCards['stok_kritis']['nilai'] }}</div>
-            <div class="card-trend text-rose-600">
-                <span>{{ $summaryCards['stok_kritis']['trend'] }}</span>
-            </div>
         </div>
     </section>
-
-
-    {{-- 3. BARIS MIDDLE WIDGET (STOK PER KATEGORI & MUTASI STOK) --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        
-        {{-- Left: Stok per Kategori (2/3 Lebar) --}}
-        <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-pink-garis shadow-sm">
-            <h3 class="font-semibold text-maroon text-base">Stok per Kategori</h3>
-            <p class="text-xs text-gray-500 mb-4">Ringkasan ketersediaan stok produk</p>
-
-            <div class="space-y-4">
-                @foreach ($stokKategori as $kat)
-                    <div>
-                        <div class="flex justify-between text-xs font-medium mb-1">
-                            <span>{{ $kat['nama'] }}</span>
-                            <span class="text-gray-500">{{ $kat['total'] }} unit</span>
-                        </div>
-                        <div class="w-full bg-gray-100 rounded-full h-2.5">
-                            <div class="bg-maroon h-2.5 rounded-full" style="width: {{ min(100, $kat['total']) }}%"></div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        {{-- Right: Mutasi Stok Hari Ini (1/3 Lebar) --}}
-        <div class="bg-white p-5 rounded-xl border border-pink-garis shadow-sm">
-            <h3 class="font-semibold text-maroon text-base">Mutasi Stok Hari Ini</h3>
-            <p class="text-xs text-gray-500 mb-4">Ringkasan pergerakan stok</p>
-
-            <div class="space-y-3 text-sm">
-                <div class="flex justify-between border-b pb-2">
-                    <span class="text-gray-600">Total Stok Masuk</span>
-                    <span class="font-semibold text-green-600">+{{ $mutasiHariIni['masuk'] }}</span>
-                </div>
-                <div class="flex justify-between border-b pb-2">
-                    <span class="text-gray-600">Total Stok Keluar</span>
-                    <span class="font-semibold text-rose-600">-{{ $mutasiHariIni['keluar'] }}</span>
-                </div>
-                <div class="flex justify-between border-b pb-2">
-                    <span class="text-gray-600">Penyesuaian</span>
-                    <span class="font-semibold text-amber-600">{{ $mutasiHariIni['penyesuaian'] }}</span>
-                </div>
-            </div>
-
-            {{-- Highlight Produk Paling Banyak Keluar --}}
-            <div class="mt-4 p-3 bg-pink-bg rounded-lg">
-                <p class="text-[10px] text-gray-500 uppercase font-semibold">Produk Paling Banyak Keluar</p>
-                @if ($mutasiHariIni['top_keluar'])
-                    <p class="font-bold text-maroon text-sm mt-0.5">{{ $mutasiHariIni['top_keluar']['nama'] }}</p>
-                    <p class="text-xs text-gray-600">{{ $mutasiHariIni['top_keluar']['jumlah'] }} {{ $mutasiHariIni['top_keluar']['satuan'] }} hari ini</p>
-                @else
-                    <p class="text-xs text-gray-500 italic mt-0.5">Belum ada transaksi hari ini</p>
-                @endif
-            </div>
-        </div>
-
-    </div>
-
 
     {{-- 4. TABEL DAFTAR STOK PRODUK (Bawah) --}}
     <section class="bg-white p-5 rounded-xl border border-pink-garis shadow-sm">
@@ -580,14 +509,6 @@
                                     {!! \App\Support\Ikon::svg('edit', 16) !!}
                                 </button>
                                 
-                                {{-- Tombol Hapus --}}
-                                <form action="{{ route('admin.stok.destroy', $item->id_product) }}" method="POST" class="inline" onsubmit="return confirm('Hapus produk dari inventaris stok?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="p-1 text-gray-500 hover:text-rose-600" title="Hapus">
-                                        {!! \App\Support\Ikon::svg('trash', 16) !!}
-                                    </button>
-                                </form>
                             </td>
                         </tr>
                     @empty
@@ -598,6 +519,15 @@
                 </tbody>
             </table>
         </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 13px; color: #6c757d;">
+            <span>Menampilkan {{ $productsList->count() }} dari {{ $productsList->total() }} produk</span>
+        <div>
+        <div class="flex items-center gap-1.5 text-xs">
+                <a href="{{ $productsList->previousPageUrl() ?? '#' }}" class="grid h-8 w-8 place-items-center rounded-lg border border-pinkline text-neutral-600 hover:bg-pinksoft">&lsaquo;</a>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-maroon font-bold text-white">{{ $productsList->currentPage() }}</span>
+                <a href="{{ $productsList->nextPageUrl() ?? '#' }}" class="grid h-8 w-8 place-items-center rounded-lg border border-pinkline text-neutral-600 hover:bg-pinksoft">&rsaquo;</a>
+            </div>
 
         {{-- Links Pagination --}}
         <div class="mt-4">

@@ -21,7 +21,7 @@ class OrderProgressController extends Controller
         $orders  = $this->progressService->getOrderList(
             $request->query('search'),
             $request->query('status'),
-            10
+            5,
         );
 
         return view('admin.progresmonitoring.progres-monitoring', compact('summary', 'orders'));

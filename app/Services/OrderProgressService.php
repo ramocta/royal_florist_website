@@ -10,50 +10,46 @@ class OrderProgressService
 {
     public function getProgressSummary(): array
     {
-        $total    = Order::count();
-        $diproses = Order::where('status_pesanan', 'diproses')->count();
-        $dikirim  = Order::where('status_pesanan', 'dikirim')->count();
-        $selesai  = Order::where('status_pesanan', 'selesai')->count();
+        $counts = Order::selectRaw('status_pesanan, COUNT(*) as total')
+            ->groupBy('status_pesanan')
+            ->pluck('total', 'status_pesanan');
 
-        // Hitung persentase untuk progress bar & ringkasan status
-        $percDiproses = $total > 0 ? round(($diproses / $total) * 100) : 0;
-        $percDikirim  = $total > 0 ? round(($dikirim / $total) * 100) : 0;
-        $percSelesai  = $total > 0 ? round(($selesai / $total) * 100) : 0;
+        $total       = $counts->sum();
+        $diproses    = $counts['diproses'] ?? 0;
+        $siapDiambil = $counts['siap_diambil'] ?? 0;
+        $selesai     = $counts['selesai'] ?? 0;
+
+        $perc = fn($n) => $total > 0 ? round(($n / $total) * 100) : 0;
 
         return [
             'cards' => [
-                'total_pesanan'    => $total,
-                'pesanan_diproses' => $diproses,
-                'pesanan_dikirim'  => $dikirim,
-                'pesanan_selesai'  => $selesai,
+                'total_pesanan'        => $total,
+                'pesanan_diproses'     => $diproses,
+                'pesanan_siap_diambil' => $siapDiambil,
+                'pesanan_selesai'      => $selesai,
             ],
             'charts' => [
-                'diproses' => ['count' => $diproses, 'percentage' => $percDiproses],
-                'dikirim'  => ['count' => $dikirim, 'percentage' => $percDikirim],
-                'selesai'  => ['count' => $selesai, 'percentage' => $percSelesai],
-            ]
+                'diproses'     => ['count' => $diproses,    'percentage' => $perc($diproses)],
+                'siap_diambil' => ['count' => $siapDiambil, 'percentage' => $perc($siapDiambil)],
+                'selesai'      => ['count' => $selesai,     'percentage' => $perc($selesai)],
+            ],
         ];
     }
 
-    /**
-     * Mengambil daftar pesanan dengan filter pencarian dan status
-     */
-    public function getOrderList(?string $search = null, ?string $status = null, int $perPage = 10)
+    public function getOrderList(?string $search = null, ?string $status = null, int $perPage = 5)
     {
         return Order::with('user')
             ->when($search, function ($query) use ($search) {
-                $query->where('no_invoice', 'like', "%{$search}%")
-                    ->orWhereHas('user', function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%");
-                    });
+                $query->where(function ($q) use ($search) {
+                    $q->where('no_invoice', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn($u) => $u->where('nama', 'like', "%{$search}%"));
+                });
             })
-            ->when($status && $status !== 'semua', function ($query) use ($status) {
-                $query->where('status_pesanan', $status);
-            })
+            ->when($status && $status !== 'semua', fn($query) => $query->where('status_pesanan', $status))
             ->latest('dibuat_pada')
-            ->paginate($perPage);
+            ->paginate($perPage)
+            ->withQueryString();
     }
-
     /**
      * Update status pesanan & catat ke statusHistory jika ada
      */
