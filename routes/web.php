@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('login');
 });
 
 /*
@@ -55,18 +55,18 @@ Route::post('/register', [AuthController::class, 'register'])->name('register.pr
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 
-    Route::get('/forgot-password', [ForgotPasswordController::class, 'showForm'])
-        ->name('password.request');
+Route::get('/forgot-password', [ForgotPasswordController::class, 'showForm'])
+    ->name('password.request');
 
-    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])
-        ->middleware('throttle:5,1')
-        ->name('password.email');
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])
+    ->middleware('throttle:5,1')
+    ->name('password.email');
 
-    Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showForm'])
-        ->name('password.reset');
+Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showForm'])
+    ->name('password.reset');
 
-    Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
-        ->name('password.update');
+Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
+    ->name('password.update');
 /*
 |--------------------------------------------------------------------------
 | Area Admin & Karyawan -> /admin/*
@@ -191,7 +191,7 @@ Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])
         // Riwayat Pesanan
         Route::get('riwayat-pesanan', [RiwayatPesananController::class, 'index'])->name('riwayat');
         Route::get('riwayat-pesanan/{order}/bukti', [RiwayatPesananController::class, 'bukti'])
-             ->name('riwayat.bukti');
+            ->name('riwayat.bukti');
         Route::post('riwayat-pesanan/{order}/batal', [RiwayatPesananController::class, 'batal'])
             ->name('riwayat.batal');
 
@@ -220,10 +220,10 @@ Route::middleware(['auth', RoleMiddleware::class . ':pelanggan'])
         Route::delete('/profile/photo', [ProfileController::class, 'deleteProfile'])->name('profile.deletePhoto');
     });
 
-    // routes/web.php (di dalam group middleware auth + role pelanggan yang sudah ada)
-    Route::get('/custom-buket',         [CustomBuketController::class, 'index'])->name('custom-buket');
-    Route::post('/custom-buket/hitung', [CustomBuketController::class, 'hitung'])->name('custom-buket.hitung');
-    Route::post('/custom-buket',        [CustomBuketController::class, 'store'])->name('custom-buket.store');
+// routes/web.php (di dalam group middleware auth + role pelanggan yang sudah ada)
+Route::get('/custom-buket',         [CustomBuketController::class, 'index'])->name('custom-buket');
+Route::post('/custom-buket/hitung', [CustomBuketController::class, 'hitung'])->name('custom-buket.hitung');
+Route::post('/custom-buket',        [CustomBuketController::class, 'store'])->name('custom-buket.store');
 
 /*
 |--------------------------------------------------------------------------
