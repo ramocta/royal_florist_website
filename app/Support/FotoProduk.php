@@ -35,10 +35,6 @@ class FotoProduk
     {
         $path = self::path($nama);
 
-        // Alamat relatif (diawali "/") supaya tidak bentrok http/https
-        // dan foto disajikan lewat route Laravel, bukan folder publik langsung.
-        return $path && is_file($path)
-            ? '/foto-produk/' . rawurlencode(basename($nama))
-            : null;
+        return $path && is_file($path) ? asset(self::FOLDER . '/' . basename($nama)) : null;
     }
 }

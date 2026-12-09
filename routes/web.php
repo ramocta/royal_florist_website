@@ -42,14 +42,6 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// Menyajikan foto produk lewat Laravel (tidak bergantung pada akses folder publik)
-Route::get('/foto-produk/{nama}', function (string $nama) {
-    $path = \App\Support\FotoProduk::path($nama);
-    abort_unless($path && is_file($path), 404);
-
-    return response()->file($path, ['Cache-Control' => 'public, max-age=86400']);
-})->where('nama', '[A-Za-z0-9._-]+');
-
 /*
 |--------------------------------------------------------------------------
 | Login, Registrasi, Logout
@@ -132,6 +124,7 @@ Route::middleware(['auth', RoleMiddleware::class . ':admin,karyawan'])
         Route::put('pelanggan/{pelanggan}', [PelangganController::class, 'update'])->name('pelanggan.update');
         Route::delete('pelanggan/{pelanggan}', [PelangganController::class, 'destroy'])->name('pelanggan.destroy');
 
+        // Pesanan
         // Pesanan
         Route::get('pesanan', [PesananController::class, 'index'])->name('pesanan.index');
         Route::get('pesanan/export', [PesananController::class, 'export'])->name('pesanan.export');
