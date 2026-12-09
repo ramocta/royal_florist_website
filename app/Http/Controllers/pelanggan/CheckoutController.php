@@ -26,30 +26,25 @@ class CheckoutController extends Controller
     private const MAKS_JENIS_PRODUK = 50;   // batas jumlah jenis produk dalam satu pesanan
     private const MAKS_JUMLAH       = 99;   // batas jumlah per produk
 
-    // Metode bayar yang boleh dipilih pelanggan kalau pesanan DIKIRIM. Ambil di toko selalu bayar di kasir.
+    // Metode bayar
     private const METODE_ONLINE = ['QRIS', 'transfer_bank'];
 
     public function index(Request $request)
     {
         $pelanggan = auth()->user();
 
-        // Mengambil semua alamat milik pelanggan yang sedang login.
-        // Alamat utama ditampilkan paling atas.
         $daftarAlamat = AlamatPengiriman::where('id_user', $pelanggan->id_user)
             ->orderByDesc('is_utama')
             ->orderByDesc('created_at')
             ->get();
 
-        // Diisi kalau pelanggan menekan "Beli Sekarang" di halaman detail produk (null = checkout dari keranjang).
-        // Hanya dipakai kalau URL membawa ?langsung=1. Kalau tidak, sisa session lama dibuang supaya
-        // checkout dari keranjang tidak salah menampilkan produk "Beli Sekarang" yang pernah ditinggalkan.
         $beliLangsung = $request->boolean('langsung') ? session('beli_langsung') : null;
 
         if (! $beliLangsung) {
             session()->forget('beli_langsung');
         }
 
-        // Custom buket: sama seperti "Beli Sekarang", hanya dipakai kalau URL membawa ?langsung=1
+        // Custom buket
         $customCheckout = null;
         if ($request->boolean('langsung') && session('custom_checkout.id_cb')) {
             $customCheckout = $this->ambilCustom($request);
@@ -60,7 +55,7 @@ class CheckoutController extends Controller
             session()->forget('custom_checkout');
         }
 
-        // Transfer Bank baru ditawarkan kalau admin sudah punya minimal satu rekening aktif
+        // Transfer Bank 
         $transferTersedia = RekeningBank::tampil()->exists();
 
         return view('pelanggan.checkout', [
@@ -72,17 +67,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    /*
-     * Tombol "Lanjut Bayar": membuat pesanan, lalu
-     *   - dikirim (QRIS / transfer bank) -> halaman pembayaran untuk bayar + unggah bukti
-     *   - bayar di toko (ambil)          -> riwayat pesanan
-     *
-     * Harga, ongkir, dan total SELALU dihitung ulang di sini dari database.
-     * Dari browser hanya dipakai id produk, jumlahnya, jenis pengambilan, dan pilihan metode bayar
-     * (pilihan metode bayar tetap divalidasi: harus salah satu dari METODE_ONLINE, dan hanya berlaku untuk pesanan dikirim).
-     *
-     * sumber = custom: satu buket rancangan pelanggan (id-nya dari session, bukan dari browser).
-     */
+     
     public function store(Request $request)
     {
         $user = $request->user();
@@ -118,7 +103,6 @@ class CheckoutController extends Controller
             }
         }
 
-        // Alamat harus milik pelanggan ini (id_alamat dari browser tidak langsung dipercaya)
         $alamat = null;
         if ($dikirim) {
             $alamat = AlamatPengiriman::where('id_user', $user->id_user)
@@ -193,7 +177,6 @@ class CheckoutController extends Controller
                 }
 
                 $order = new Order();
-                // forceFill: semua nilainya dibuat server sendiri, tidak ada yang berasal dari input pengguna
                 $order->forceFill([
                     'no_invoice'        => $this->buatNoInvoice(),
                     'id_user'           => $user->id_user,
@@ -206,7 +189,6 @@ class CheckoutController extends Controller
                     'total_harga'       => $subtotal + ($dikirim ? self::ONGKIR : 0),
                 ])->save();
 
-                // Item custom buket: satu baris order, jumlah 1, harga = total buket
                 if ($cb) {
                     OrderItem::create([
                         'id_order'          => $order->id_order,
@@ -216,7 +198,7 @@ class CheckoutController extends Controller
                         'harga_satuan'      => $hCustom['harga'],
                     ]);
 
-                    // Stok bunga yang dihitung per stok langsung dikurangi (ditahan untuk pesanan ini)
+                    // Stok bunga yang dihitung per stok langsung dikurangi 
                     foreach ($cb->items as $it) {
                         if ($produk[$it->id_product]->pakai_stok) {
                             Product::where('id_product', $it->id_product)->decrement('stok', $it->jumlah);
@@ -231,10 +213,9 @@ class CheckoutController extends Controller
                         'id_order'     => $order->id_order,
                         'id_product'   => $b['produk']->id_product,
                         'jumlah'       => $b['jumlah'],
-                        'harga_satuan' => $b['harga'],   // harga saat dibeli, supaya tidak berubah kalau harga produk diubah nanti
+                        'harga_satuan' => $b['harga'],   
                     ]);
 
-                    // Stok langsung dikurangi (ditahan untuk pesanan ini). Kalau pesanan dibatalkan, stok perlu dikembalikan.
                     if ($b['produk']->pakai_stok) {
                         Product::where('id_product', $b['produk']->id_product)->decrement('stok', $b['jumlah']);
                     }
@@ -244,7 +225,7 @@ class CheckoutController extends Controller
                 $catatan = 'Pesanan dibuat oleh pelanggan (' . ($dikirim ? 'dikirim kurir' : 'ambil di toko') . ", bayar: {$labelMetode}).";
                 $wrapping = session('beli_langsung.wrapping');
                 if ($sumber === 'langsung' && $wrapping) {
-                    $catatan .= " Warna wrapping: {$wrapping}.";   // belum ada kolom khusus wrapping di order_items
+                    $catatan .= " Warna wrapping: {$wrapping}.";   
                 }
 
                 // Detail rakitan untuk admin/florist
@@ -285,7 +266,7 @@ class CheckoutController extends Controller
             ->with('success', "Pesanan {$order->no_invoice} berhasil dibuat. Silakan bayar langsung di kasir saat mengambil pesanan.");
     }
 
-    // Daftar produk dan jumlahnya: dari session (Beli Sekarang) atau dari keranjang yang dikirim browser
+  
     private function ambilItem(Request $request, string $sumber): array
     {
         if ($sumber === 'langsung') {
@@ -308,14 +289,12 @@ class CheckoutController extends Controller
                 continue;
             }
 
-            // Produk yang sama muncul dua kali digabung, dan jumlahnya dibatasi
             $items[$id] = min(self::MAKS_JUMLAH, ($items[$id] ?? 0) + $jumlah);
         }
 
         return array_slice($items, 0, self::MAKS_JENIS_PRODUK, true);
     }
 
-    // Draft custom buket milik user yang login, id-nya dari session (bukan dari browser)
     private function ambilCustom(Request $request): ?CustomBouquet
     {
         $id = (int) session('custom_checkout.id_cb');
@@ -325,7 +304,7 @@ class CheckoutController extends Controller
 
         return CustomBouquet::with('size', 'wrapping', 'ribbon', 'items.product.category', 'items.product.subcategory')
             ->where('id_custom_bouquet', $id)
-            ->where('id_user', $request->user()->id_user)   // harus milik user ini
+            ->where('id_user', $request->user()->id_user)  
             ->where('status', 'draft')
             ->first();
     }
@@ -349,7 +328,6 @@ class CheckoutController extends Controller
         ];
     }
 
-    // Format: RF-20261112-0001 (16 karakter, kolom no_invoice muat 20). Urutan naik per hari.
     private function buatNoInvoice(): string
     {
         $awalan   = 'RF-' . now()->format('Ymd') . '-';
@@ -359,11 +337,10 @@ class CheckoutController extends Controller
         return $awalan . str_pad((string) $urut, 4, '0', STR_PAD_LEFT);
     }
 
-    // Disalin sebagai teks ke pesanan, supaya alamat di pesanan tidak berubah kalau alamat tersimpan diubah atau dihapus
-    private function teksAlamat(AlamatPengiriman $a): string
+        private function teksAlamat(AlamatPengiriman $a): string
     {
         $teks = "{$a->nama_penerima} ({$a->nomor_hp}) - {$a->alamat_lengkap}, {$a->kota}";
 
-        return Str::limit($teks, 255, '');   // kolom alamat_tujuan maksimal 255 karakter
+        return Str::limit($teks, 255, '');   
     }
 }

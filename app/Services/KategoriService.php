@@ -17,16 +17,16 @@ class KategoriService
     public function daftar(): array
     {
         return Category::with('subcategories')->withCount('products')->orderBy('id_ctg')->get()
-            ->map(fn (Category $c) => [
-                'id'            => $c->id_ctg,
-                'nama'          => $c->category_name,
-                'sub_label'     => $c->category_name === 'Papan Bunga' ? 'Ukuran' : 'Jenis',
-                'pakai_stok'    => $c->pakai_stok,
-                'bawaan'        => $this->bawaan($c),
+            ->map(fn(Category $c) => [
+                'id' => $c->id_ctg,
+                'nama' => $c->category_name,
+                'sub_label' => $c->category_name === 'Papan Bunga' ? 'Ukuran' : 'Jenis',
+                'pakai_stok' => $c->pakai_stok,
+                'bawaan' => $this->bawaan($c),
                 'jumlah_produk' => $c->products_count,
-                'subs'          => $c->subcategories->map(fn (Subcategory $s) => [
-                    'id'         => $s->id_subctg,
-                    'nama'       => $s->subcategory_name,
+                'subs' => $c->subcategories->map(fn(Subcategory $s) => [
+                    'id' => $s->id_subctg,
+                    'nama' => $s->subcategory_name,
                     'pakai_stok' => $s->pakai_stok,
                 ])->values(),
             ])->values()->all();
@@ -38,10 +38,10 @@ class KategoriService
         $request->merge(['jenis' => $this->rapikanJenis($request->input('jenis'))]);
 
         $data = $request->validate([
-            'nama'       => $this->aturanNama(),
+            'nama' => $this->aturanNama(),
             'pakai_stok' => ['required', 'boolean'],
-            'jenis'      => ['array', 'max:' . self::MAKS_JENIS],
-            'jenis.*'    => ['string', 'max:50'],
+            'jenis' => ['array', 'max:' . self::MAKS_JENIS],
+            'jenis.*' => ['string', 'max:50'],
         ], $this->pesan());
 
         return DB::transaction(function () use ($data, $request) {
@@ -49,7 +49,7 @@ class KategoriService
 
             $kategori = Category::create([
                 'category_name' => $data['nama'],
-                'pakai_stok'    => $pakaiStok,
+                'pakai_stok' => $pakaiStok,
             ]);
 
             $this->simpanJenis($kategori, $data['jenis'] ?? [], $pakaiStok);
@@ -77,7 +77,7 @@ class KategoriService
         $kategori->delete();
     }
 
-    /** Hanya kategori bawaan toko yang terkunci; kategori buatan karyawan boleh punya jenis. */
+    //hanya kategori bawaan toko yang terkunci, kategori buatan karyawan boleh punya jenis
     public function bawaan(Category $kategori): bool
     {
         return in_array($kategori->category_name, self::BAWAAN, true);
@@ -99,20 +99,19 @@ class KategoriService
         $request->merge(['nama' => $nama]);
     }
 
-    /** Buang jenis kosong dan duplikat (tanpa membedakan huruf besar/kecil, sama seperti collation DB). */
+    //buang jenis kosong dan duplikat (tanpa membedakan huruf besar/kecil, sama seperti collation db)
     private function rapikanJenis(mixed $jenis): array
     {
         return collect(is_array($jenis) ? $jenis : [])
-            ->map(fn ($j) => is_scalar($j) ? preg_replace('/\s+/', ' ', trim((string) $j)) : '')
-            ->filter(fn ($j) => $j !== '')
-            ->unique(fn ($j) => mb_strtolower($j))
+            ->map(fn($j) => is_scalar($j) ? preg_replace('/\s+/', ' ', trim((string) $j)) : '')
+            ->filter(fn($j) => $j !== '')
+            ->unique(fn($j) => mb_strtolower($j))
             ->values()
             ->all();
     }
 
     private function simpanJenis(Category $kategori, array $jenis, bool $pakaiStok): void
     {
-        // Kolom pakai_stok di subcategories belum tentu ada di semua instalasi.
         $adaKolomStok = Schema::hasColumn('subcategories', 'pakai_stok');
 
         foreach ($jenis as $nama) {
@@ -129,13 +128,13 @@ class KategoriService
     private function pesan(): array
     {
         return [
-            'nama.required'       => 'Nama kategori wajib diisi.',
-            'nama.max'            => 'Nama kategori maksimal :max karakter.',
-            'nama.unique'         => 'Nama kategori sudah dipakai.',
+            'nama.required' => 'Nama kategori wajib diisi.',
+            'nama.max' => 'Nama kategori maksimal :max karakter.',
+            'nama.unique' => 'Nama kategori sudah dipakai.',
             'pakai_stok.required' => 'Pilih cara menghitung produk: stok atau keterangan ketersediaan.',
-            'pakai_stok.boolean'  => 'Pilihan cara menghitung produk tidak valid.',
-            'jenis.max'           => 'Jenis maksimal :max per kategori.',
-            'jenis.*.max'         => 'Nama jenis maksimal :max karakter.',
+            'pakai_stok.boolean' => 'Pilihan cara menghitung produk tidak valid.',
+            'jenis.max' => 'Jenis maksimal :max per kategori.',
+            'jenis.*.max' => 'Nama jenis maksimal :max karakter.',
         ];
     }
 }

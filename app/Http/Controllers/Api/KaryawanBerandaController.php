@@ -17,7 +17,7 @@ class KaryawanBerandaController extends Controller
         $hariIni = now()->toDateString();
 
         $totalPesanan = DB::table('orders')->whereDate('dibuat_pada', $hariIni)->count();
-        $pendapatan   = (float) DB::table('orders')
+        $pendapatan = (float) DB::table('orders')
             ->where('status_pembayaran', 'lunas')
             ->whereDate('dibuat_pada', $hariIni)
             ->sum('total_harga');
@@ -38,25 +38,25 @@ class KaryawanBerandaController extends Controller
             ->groupBy('tgl')
             ->pluck('total', 'tgl');
 
-        $namaHari = ['Min', 'Sen', 'Sel', 'Rabu', 'Kam', 'Jum', 'Sab']; 
+        $namaHari = ['Min', 'Sen', 'Sel', 'Rabu', 'Kam', 'Jum', 'Sab'];
         $grafik = [];
         for ($i = 6; $i >= 0; $i--) {
             $d = $tanggal->copy()->subDays($i);
             $grafik[] = [
-                'label'   => $namaHari[$d->dayOfWeek],
+                'label' => $namaHari[$d->dayOfWeek],
                 'tanggal' => $d->toDateString(),
-                'total'   => (int) ($perHari[$d->toDateString()] ?? 0),
+                'total' => (int) ($perHari[$d->toDateString()] ?? 0),
             ];
         }
 
         return response()->json([
             'data' => [
-                'nama'                => $user->nama,
-                'tanggal'             => $tanggal->toDateString(),
-                'total_pesanan'       => $totalPesanan,
+                'nama' => $user->nama,
+                'tanggal' => $tanggal->toDateString(),
+                'total_pesanan' => $totalPesanan,
                 'pendapatan_hari_ini' => (int) $pendapatan,
-                'pesanan_baru'        => $pesananBaru,
-                'grafik'              => $grafik,
+                'pesanan_baru' => $pesananBaru,
+                'grafik' => $grafik,
             ],
         ]);
     }
