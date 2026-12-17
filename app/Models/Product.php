@@ -75,4 +75,30 @@ class Product extends Model
     {
         return FotoProduk::url($this->foto_produk);
     }
+
+    /** Satu-satunya aturan "boleh dipesan atau tidak". null = boleh. */
+    public function alasanTidakBisaDipesan(int $jumlah = 1): ?string
+    {
+        if (! $this->is_active) return 'Produk sudah tidak dijual';
+
+        // Produk STOK: lihat angka
+        if ($this->pakai_stok) {
+            if ($this->stok <= 0) return 'Stok habis';
+
+            return $jumlah > $this->stok ? "Stok tersisa {$this->stok}" : null;
+        }
+
+        // Produk KETERSEDIAAN: lihat status saja
+        return $this->tersedia ? null : 'Produk sedang tidak tersedia';
+    }
+
+    public function kurangiStok(int $jumlah): void
+    {
+        if ($this->pakai_stok) $this->decrement('stok', $jumlah);
+    }
+
+    public function tambahStok(int $jumlah): void
+    {
+        if ($this->pakai_stok) $this->increment('stok', $jumlah);
+    }
 }

@@ -11,6 +11,7 @@ use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\RekeningBank;
 use App\Services\CustomBouquetService;
+use App\Services\StokPesananService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,7 +56,7 @@ class CheckoutController extends Controller
             session()->forget('custom_checkout');
         }
 
-        // Transfer Bank 
+        // Transfer Bank
         $transferTersedia = RekeningBank::tampil()->exists();
 
         return view('pelanggan.checkout', [
@@ -67,7 +68,6 @@ class CheckoutController extends Controller
         ]);
     }
 
-     
     public function store(Request $request)
     {
         $user = $request->user();
@@ -115,7 +115,7 @@ class CheckoutController extends Controller
             }
         }
 
-        // Ambil di toko: selalu bayar di kasir. Dikirim: pakai pilihan pelanggan (QRIS / transfer bank), dicek ulang di sini.
+        // Ambil di toko: selalu bayar di kasir. Dikirim: pakai pilihan pelanggan, dicek ulang di sini.
         $metode = $dikirim ? $data['metode_pembayaran'] : 'bayar_di_toko';
 
         if ($dikirim && ! in_array($metode, self::METODE_ONLINE, true)) {
@@ -123,11 +123,14 @@ class CheckoutController extends Controller
                 ->withErrors(['metode_pembayaran' => 'Pesanan yang dikirim harus dibayar lewat QRIS atau transfer bank.']);
         }
 
-        // Jangan buat pesanan transfer kalau tidak ada rekening aktif: pelanggan tidak akan tahu harus transfer ke mana
+        // Jangan buat pesanan transfer kalau tidak ada rekening aktif
         if ($metode === 'transfer_bank' && ! RekeningBank::tampil()->exists()) {
             return back()->withInput()
                 ->withErrors(['metode_pembayaran' => 'Transfer bank belum tersedia saat ini. Silakan pilih QRIS.']);
         }
+
+        // Lepas stok dari pesanan yang tidak dibayar lebih dari 24 jam
+        app(StokPesananService::class)->batalkanKedaluwarsa();
 
         try {
             $order = DB::transaction(function () use ($user, $items, $dikirim, $metode, $alamat, $sumber, $cbDraft) {
@@ -163,11 +166,11 @@ class CheckoutController extends Controller
                     foreach ($items as $idProduk => $jumlah) {
                         $p = $produk[$idProduk] ?? null;
 
-                        if (! $p || $p->status !== 'Tersedia') {
-                            throw new \DomainException('Ada produk di pesanan yang sudah tidak tersedia. Silakan periksa keranjang Anda.');
+                        if (! $p) {
+                            throw new \DomainException('Ada produk di pesanan yang sudah tidak dijual. Silakan periksa keranjang Anda.');
                         }
-                        if ($p->pakai_stok && $jumlah > $p->stok) {
-                            throw new \DomainException("Stok {$p->nama_produk} tinggal {$p->stok}. Kurangi jumlah pesanan.");
+                        if ($alasan = $p->alasanTidakBisaDipesan($jumlah)) {
+                            throw new \DomainException("{$p->nama_produk}: {$alasan}.");
                         }
 
                         $harga     = (float) $p->harga;
@@ -198,11 +201,9 @@ class CheckoutController extends Controller
                         'harga_satuan'      => $hCustom['harga'],
                     ]);
 
-                    // Stok bunga yang dihitung per stok langsung dikurangi 
+                    // Stok bunga yang dihitung per stok langsung dikurangi
                     foreach ($cb->items as $it) {
-                        if ($produk[$it->id_product]->pakai_stok) {
-                            Product::where('id_product', $it->id_product)->decrement('stok', $it->jumlah);
-                        }
+                        $produk[$it->id_product]->kurangiStok($it->jumlah);
                     }
 
                     $cb->update(['status' => 'dipesan', 'total_harga' => $hCustom['harga']]);
@@ -213,19 +214,17 @@ class CheckoutController extends Controller
                         'id_order'     => $order->id_order,
                         'id_product'   => $b['produk']->id_product,
                         'jumlah'       => $b['jumlah'],
-                        'harga_satuan' => $b['harga'],   
+                        'harga_satuan' => $b['harga'],
                     ]);
 
-                    if ($b['produk']->pakai_stok) {
-                        Product::where('id_product', $b['produk']->id_product)->decrement('stok', $b['jumlah']);
-                    }
+                    $b['produk']->kurangiStok($b['jumlah']);
                 }
 
                 $labelMetode = ['QRIS' => 'QRIS', 'transfer_bank' => 'transfer bank', 'bayar_di_toko' => 'bayar di toko'][$metode];
                 $catatan = 'Pesanan dibuat oleh pelanggan (' . ($dikirim ? 'dikirim kurir' : 'ambil di toko') . ", bayar: {$labelMetode}).";
                 $wrapping = session('beli_langsung.wrapping');
                 if ($sumber === 'langsung' && $wrapping) {
-                    $catatan .= " Warna wrapping: {$wrapping}.";   
+                    $catatan .= " Warna wrapping: {$wrapping}.";
                 }
 
                 // Detail rakitan untuk admin/florist
@@ -266,7 +265,6 @@ class CheckoutController extends Controller
             ->with('success', "Pesanan {$order->no_invoice} berhasil dibuat. Silakan bayar langsung di kasir saat mengambil pesanan.");
     }
 
-  
     private function ambilItem(Request $request, string $sumber): array
     {
         if ($sumber === 'langsung') {
@@ -304,7 +302,7 @@ class CheckoutController extends Controller
 
         return CustomBouquet::with('size', 'wrapping', 'ribbon', 'items.product.category', 'items.product.subcategory')
             ->where('id_custom_bouquet', $id)
-            ->where('id_user', $request->user()->id_user)  
+            ->where('id_user', $request->user()->id_user)
             ->where('status', 'draft')
             ->first();
     }
@@ -337,10 +335,10 @@ class CheckoutController extends Controller
         return $awalan . str_pad((string) $urut, 4, '0', STR_PAD_LEFT);
     }
 
-        private function teksAlamat(AlamatPengiriman $a): string
+    private function teksAlamat(AlamatPengiriman $a): string
     {
         $teks = "{$a->nama_penerima} ({$a->nomor_hp}) - {$a->alamat_lengkap}, {$a->kota}";
 
-        return Str::limit($teks, 255, '');   
+        return Str::limit($teks, 255, '');
     }
 }

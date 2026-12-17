@@ -1,7 +1,15 @@
 @php
     $namaKategori = optional($produk->category)->category_name;
     $namaJenis    = optional($produk->subcategory)->subcategory_name;
-    $tersedia     = $produk->status === 'Tersedia';
+
+    // Tersedia = status aktif DAN (kalau dihitung per stok) stok masih ada
+    $stokKosong   = $produk->pakai_stok && (int) $produk->stok <= 0;
+    $tersedia     = $produk->status === 'Tersedia' && ! $stokKosong;
+    $pesanStok    = null;
+    if (! $tersedia) {
+        $pesanStok = ($produk->status === 'Habis' || $stokKosong) ? 'Stok habis' : 'Produk tidak tersedia';
+    }
+
     $wrapping     = \App\Http\Controllers\pelanggan\ProdukDetailController::WRAPPING;
 
     // Pilihan wrapping hanya untuk buket, seperti di desain
@@ -50,8 +58,10 @@
 
     .step { display:inline-flex; align-items:center; gap:10px; margin-bottom:6px; }
     .step button { width:36px; height:36px; border-radius:10px; border:1.5px solid var(--blush-dk); background:#fff; font-size:18px; line-height:1; color:var(--maroon); cursor:pointer; }
-    .step button:hover { background:var(--blush); }
+    .step button:hover:not(:disabled) { background:var(--blush); }
+    .step button:disabled { opacity:.4; cursor:not-allowed; }
     .step input { width:48px; border:0; background:transparent; text-align:center; font-size:16px; font-weight:700; color:var(--maroon); font-family:inherit; -moz-appearance:textfield; }
+    .step input:disabled { opacity:.5; }
     .step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
     .stok { margin:4px 0 0; font-size:12px; color:var(--muted); }
     .stok.habis { color:#b3263f; font-weight:600; }
@@ -60,7 +70,7 @@
     .aksi button { flex:1 1 190px; padding:14px 20px; border-radius:99px; border:1.5px solid var(--maroon); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
     .aksi .beli { background:linear-gradient(135deg, var(--maroon), var(--maroon-dk)); color:#fff; }
     .aksi .keranjang { background:#fff; color:var(--maroon); }
-    .aksi .keranjang:hover { background:var(--blush); }
+    .aksi .keranjang:hover:not(:disabled) { background:var(--blush); }
     .aksi button:disabled { opacity:.5; cursor:not-allowed; }
 
     .panduan { margin-top:30px; padding:22px 26px; background:#fff; border-radius:22px; box-shadow:0 10px 26px rgba(83,26,53,.08); }
@@ -112,7 +122,9 @@
 
             {{-- Satu form untuk Beli Sekarang. "Tambah ke Keranjang" memakai pilihan yang sama lewat JavaScript. --}}
             <form method="POST" action="{{ route('pelanggan.produk.beli', $produk) }}" id="formBeli"
-                  data-id="{{ $produk->id_product }}" data-max="{{ $maks }}" data-stok="{{ $produk->pakai_stok ? $produk->stok : '' }}">
+                  data-id="{{ $produk->id_product }}" data-max="{{ $maks }}"
+                  data-stok="{{ $produk->pakai_stok ? $produk->stok : '' }}"
+                  data-tersedia="{{ $tersedia ? '1' : '0' }}">
                 @csrf
 
                 @if ($punyaWrapping)
@@ -120,7 +132,7 @@
                     <div class="pills">
                         @foreach ($wrapping as $i => $warna)
                             <label class="pill">
-                                <input type="radio" name="wrapping" value="{{ $warna }}" @checked(old('wrapping', $i === 0 ? $warna : null) === $warna)>
+                                <input type="radio" name="wrapping" value="{{ $warna }}" @checked(old('wrapping', $i === 0 ? $warna : null) === $warna) @disabled(! $tersedia)>
                                 <span>{{ $warna }}</span>
                             </label>
                         @endforeach
@@ -129,12 +141,12 @@
 
                 <h2>Jumlah Pesanan</h2>
                 <div class="step">
-                    <button type="button" id="kurang" aria-label="Kurangi jumlah">&minus;</button>
-                    <input type="number" name="jumlah" id="jumlah" value="{{ old('jumlah', 1) }}" min="1" max="{{ max(1, $maks) }}" aria-label="Jumlah pesanan">
-                    <button type="button" id="tambah" aria-label="Tambah jumlah">+</button>
+                    <button type="button" id="kurang" aria-label="Kurangi jumlah" @disabled(! $tersedia)>&minus;</button>
+                    <input type="number" name="jumlah" id="jumlah" value="{{ old('jumlah', 1) }}" min="1" max="{{ max(1, $maks) }}" aria-label="Jumlah pesanan" @disabled(! $tersedia)>
+                    <button type="button" id="tambah" aria-label="Tambah jumlah" @disabled(! $tersedia)>+</button>
                 </div>
                 @if (! $tersedia)
-                    <p class="stok habis">{{ $produk->status === 'Habis' ? 'Stok habis' : 'Produk tidak tersedia' }}</p>
+                    <p class="stok habis">{{ $pesanStok }}</p>
                 @elseif ($produk->pakai_stok)
                     <p class="stok">Stok tersisa {{ $produk->stok }}</p>
                 @endif
@@ -162,15 +174,22 @@
 @push('scripts')
 <script>
     (function () {
-        var form   = document.getElementById('formBeli');
-        var qty    = document.getElementById('jumlah');
-        var maks   = Number(form.dataset.max) || 1;                              // batas pada stepper
-        var stok   = form.dataset.stok === '' ? Infinity : Number(form.dataset.stok); // batas total di keranjang
-        var id     = form.dataset.id;
+        var form     = document.getElementById('formBeli');
+        var qty      = document.getElementById('jumlah');
+        var maks     = Number(form.dataset.max) || 1;                                  // batas pada stepper
+        var stok     = form.dataset.stok === '' ? Infinity : Number(form.dataset.stok); // batas total di keranjang
+        var id       = form.dataset.id;
+        var tersedia = form.dataset.tersedia === '1';
 
         function atur(n) {
             n = Math.max(1, Math.min(maks, Math.floor(n) || 1));
             qty.value = n;
+        }
+
+        // Produk habis / nonaktif: semua aksi dikunci, juga di sisi JavaScript
+        if (!tersedia) {
+            form.addEventListener('submit', function (e) { e.preventDefault(); RF.toast('Produk tidak tersedia.'); });
+            return;
         }
 
         document.getElementById('kurang').addEventListener('click', function () { atur(Number(qty.value) - 1); });

@@ -24,6 +24,7 @@ class OrderController extends Controller
                 'users.nama as nama_pelanggan',
                 'orders.total_harga',
                 'orders.status_pesanan',
+                'orders.jenis_pengambilan',
                 'orders.dibuat_pada'
             )
             ->orderByDesc('orders.dibuat_pada')
@@ -41,7 +42,7 @@ class OrderController extends Controller
                 Rule::in([
                     'menunggu_pembayaran',
                     'menunggu_dikonfirmasi',
-                    'dikonfirmasi',
+                    'dikonfirmasi', // status lama, tetap diterima untuk data lama
                     'diproses',
                     'dalam_pengiriman',
                     'siap_diambil',
@@ -90,6 +91,7 @@ class OrderController extends Controller
                 'status_pesanan' => $validated['status_pesanan'],
                 'catatan' => $validated['catatan_toko'] ?? null,
                 'diubah_oleh' => null,
+                'diubah_pada' => now(),
             ]);
         });
 
@@ -169,7 +171,7 @@ class OrderController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $validated = $request->validate([
-            'status_pesanan' => 'required|in:dikonfirmasi,diproses,siap_diambil,selesai,dibatalkan',
+            'status_pesanan' => 'required|in:dikonfirmasi,diproses,dalam_pengiriman,siap_diambil,selesai,dibatalkan',
             'catatan'        => 'nullable|string|max:1000',
         ]);
 
